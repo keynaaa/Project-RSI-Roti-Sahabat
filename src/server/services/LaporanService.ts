@@ -14,29 +14,41 @@ export class LaporanService {
 
     if (typeof a === 'string') {
       const now = new Date();
-      if (a === 'Harian') {
-        tglAwal = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+      const p = a.toLowerCase();
+      if (p === 'harian') {
+        tglAwal = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
         tglAkhir = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-      } else if (a === 'Mingguan') {
+      } else if (p === 'mingguan') {
         const firstDayOfWeek = new Date(now);
-        firstDayOfWeek.setDate(now.getDate() - now.getDay());
+        firstDayOfWeek.setDate(now.getDate() - 6);
         firstDayOfWeek.setHours(0, 0, 0, 0);
         tglAwal = firstDayOfWeek;
         tglAkhir = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-      } else if (a === 'Bulanan') {
-        tglAwal = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+      } else if (p === 'bulanan') {
+        tglAwal = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
         tglAkhir = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-      } else if (a === 'Tahunan') {
-        tglAwal = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
+      } else if (p === 'tahunan') {
+        tglAwal = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
         tglAkhir = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
       } else {
-        // 'Semua'
+        // 'semua' atau 'all'
         tglAwal = null;
         tglAkhir = null;
       }
     } else {
-      tglAwal = a;
-      tglAkhir = b ?? new Date();
+      tglAwal = new Date(a);
+      tglAkhir = new Date(b ?? a);
+
+      // Jika tglAkhir berada tepat di awal hari (00:00:00), jadikan akhir hari penuh (23:59:59.999)
+      if (
+        tglAkhir.getHours() === 0 &&
+        tglAkhir.getMinutes() === 0 &&
+        tglAkhir.getSeconds() === 0 &&
+        tglAkhir.getMilliseconds() === 0
+      ) {
+        tglAkhir.setHours(23, 59, 59, 999);
+      }
+
       if (tglAwal > tglAkhir) {
         throw new ValidasiError("ERR-RPT-01", "Rentang tanggal tidak valid (tanggal awal tidak boleh lebih dari tanggal akhir)");
       }
@@ -56,6 +68,11 @@ export class LaporanService {
       where,
       orderBy: { Tanggal_Penjualan: 'desc' },
       include: {
+        Pengguna: {
+          select: {
+            Nama_Pengguna: true,
+          },
+        },
         DetailPenjualan: {
           include: {
             VarianProduk: {
@@ -98,6 +115,7 @@ export class LaporanService {
       diskon: Number(p.Diskon),
       biayaLain: Number(p.Biaya_Lain),
       tanggal: p.Tanggal_Penjualan || new Date(),
+      kasir: p.Pengguna?.Nama_Pengguna || 'Kasir',
     }));
 
     return new LaporanPenjualan(tglAwal, tglAkhir, mappedDaftar, rincianProduk);

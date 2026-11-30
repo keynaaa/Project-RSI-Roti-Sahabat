@@ -6,12 +6,20 @@ node_modules/
 # testing
 /coverage
 
-# next.js
+# next.js build
 .next/
-/out/
+out/
 
 # production
-/build
+build/
+dist/
+
+# IDE & temporary
+.vs/
+.vscode/
+.idea/
+*.sqlite
+scratch/
 
 # misc
 .DS_Store
@@ -21,6 +29,7 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
 
 # local env files
 .env*.local
@@ -34,7 +43,4 @@ yarn-error.log*
 next-env.d.ts
 
 PRD_DOCUMENT.txt
-db/03-PRD-Updates.sql
-db/04-Seed-Data-Lengkap.sql
-public/uploads/
 scratch/

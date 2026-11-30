@@ -1,0 +1,79 @@
+export async function fetcher<T = any>(url: string): Promise<T> {
+  const headers: Record<string, string> = {
+    'Accept': 'application/json',
+  };
+
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token_auth') : null;
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const res = await fetch(url, {
+    headers,
+    credentials: 'include',
+  });
+
+  let json: any = null;
+  try {
+    json = await res.json();
+  } catch {
+    if (!res.ok) {
+      throw new Error(`HTTP Error ${res.status}: Gagal memuat data dari server`);
+    }
+    return {} as T;
+  }
+
+  if (!res.ok) {
+    const error = new Error(json?.pesan || json?.error || `Error ${res.status}: Terjadi kesalahan`);
+    (error as any).kode = json?.kode;
+    (error as any).status = res.status;
+    throw error;
+  }
+
+  return json.data !== undefined ? json.data : json;
+}
+
+export async function apiRequest<T = any>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<{ data?: T; pesan?: string; status: 'success' | 'error'; kode?: string }> {
+  const url = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+
+  const defaultHeaders: Record<string, string> = {
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+  };
+
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token_auth') : null;
+  if (token) {
+    defaultHeaders['Authorization'] = `Bearer ${token}`;
+  }
+
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      ...defaultHeaders,
+      ...options.headers,
+    },
+    credentials: 'include',
+  });
+
+  let json: any = null;
+  try {
+    json = await res.json();
+  } catch {
+    if (!res.ok) {
+      throw new Error(`HTTP Error ${res.status}: Gagal memproses permintaan`);
+    }
+    return { status: 'error', pesan: 'Format balasan server tidak valid' };
+  }
+
+  if (!res.ok) {
+    const error = new Error(json?.pesan || json?.error || 'Gagal memproses permintaan');
+    (error as any).kode = json?.kode;
+    (error as any).status = res.status;
+    throw error;
+  }
+
+  return json;
+}

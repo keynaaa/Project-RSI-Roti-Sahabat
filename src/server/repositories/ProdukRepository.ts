@@ -6,6 +6,8 @@ export interface FilterKatalog {
   cari?: string;
   halaman?: number;
   limit?: number;
+  favorit?: boolean;
+  urutkan?: 'terbaru' | 'terlaris' | 'harga-asc' | 'harga-desc';
 }
 
 export class ProdukRepository {
@@ -83,6 +85,126 @@ export class ProdukRepository {
       };
     }
 
+    // 1. Ambil data penjualan & pesanan untuk menghitung total kuantitas terjual per produk
+    const mapTerjual = new Map<number, number>();
+    try {
+      const [penjualanItems, pesananItems] = await Promise.all([
+        prisma.detailPenjualan.findMany({
+          where: {
+            Penjualan: {
+              Status_Penjualan: { in: ['Lunas', 'Selesai'] },
+            },
+          },
+          select: {
+            Jumlah_Item: true,
+            VarianProduk: {
+              select: { Id_Produk: true },
+            },
+          },
+        }),
+        prisma.detailPesanan.findMany({
+          where: {
+            Pesanan: {
+              Status_Pesanan: { not: 'Dibatalkan' },
+              Penjualan: { none: {} },
+            },
+          },
+          select: {
+            Jumlah_Pesanan: true,
+            VarianProduk: {
+              select: { Id_Produk: true },
+            },
+          },
+        }),
+      ]);
+
+      for (const dp of penjualanItems) {
+        const idPrd = dp.VarianProduk?.Id_Produk;
+        if (idPrd) {
+          mapTerjual.set(idPrd, (mapTerjual.get(idPrd) || 0) + Number(dp.Jumlah_Item || 0));
+        }
+      }
+      for (const dps of pesananItems) {
+        const idPrd = dps.VarianProduk?.Id_Produk;
+        if (idPrd) {
+          mapTerjual.set(idPrd, (mapTerjual.get(idPrd) || 0) + Number(dps.Jumlah_Pesanan || 0));
+        }
+      }
+    } catch (err) {
+      console.error('Error saat menghitung total terjual produk:', err);
+    }
+
+    const isSortTerlaris = filter.favorit || filter.urutkan === 'terlaris';
+
+    // Jika filter favorit atau urutkan terlaris: ambil semua produk yang cocok untuk diurutkan berdasarkan penjualan
+    if (isSortTerlaris) {
+      const allMatching = await prisma.produk.findMany({
+        where,
+        include: {
+          Kategori: true,
+          VarianProduk: {
+            where: { Status_Aktif: true },
+            include: {
+              HargaProduk: {
+                orderBy: { Id_Harga_Produk: 'desc' },
+                take: 1,
+              },
+              Persediaan: true,
+            },
+          },
+        },
+      });
+
+      let mapped = allMatching.map((p) => {
+        const varian = p.VarianProduk[0];
+        const hargaAktif = varian?.HargaProduk[0]?.Harga_Jual ? Number(varian.HargaProduk[0].Harga_Jual) : 0;
+        const hargaPromo = varian?.HargaProduk[0]?.Harga_Promo ? Number(varian.HargaProduk[0].Harga_Promo) : null;
+        const stokTersedia = varian?.Persediaan[0]?.Stok_Tersedia ? Number(varian.Persediaan[0].Stok_Tersedia) : 0;
+        const totalTerjual = mapTerjual.get(p.Id_Produk) || 0;
+
+        return {
+          idProduk: p.Id_Produk,
+          idVarian: varian?.Id_Varian ?? null,
+          kodeProduk: p.Kode_Produk,
+          namaProduk: p.Nama_Produk,
+          kategori: p.Kategori?.Nama_Kategori ?? 'Lainnya',
+          deskripsi: p.Deskripsi_Produk,
+          foto: p.Foto_Produk,
+          harga: hargaAktif,
+          hargaPromo: hargaPromo,
+          stok: stokTersedia,
+          statusStok: stokTersedia > 0 ? 'Tersedia' : 'Stok habis',
+          totalTerjual,
+        };
+      });
+
+      // Jika filter favorit: utamakan produk yang pernah dibeli oleh pelanggan
+      if (filter.favorit) {
+        const adaYangTerjual = mapped.some((p) => (p.totalTerjual || 0) > 0);
+        if (adaYangTerjual) {
+          // Hanya tampilkan produk yang sudah dibeli pelanggan
+          mapped = mapped.filter((p) => (p.totalTerjual || 0) > 0);
+        }
+      }
+
+      // Urutkan dari yang paling banyak dibeli pelanggan (terlaris)
+      mapped.sort((a, b) => {
+        const diff = (b.totalTerjual || 0) - (a.totalTerjual || 0);
+        if (diff !== 0) return diff;
+        return b.idProduk - a.idProduk;
+      });
+
+      const total = mapped.length;
+      const paginatedItems = mapped.slice(skip, skip + limit);
+
+      return {
+        total,
+        halaman,
+        totalHalaman: Math.ceil(total / limit),
+        items: paginatedItems,
+      };
+    }
+
     const [total, items] = await Promise.all([
       prisma.produk.count({ where }),
       prisma.produk.findMany({
@@ -115,6 +237,7 @@ export class ProdukRepository {
         const hargaAktif = varian?.HargaProduk[0]?.Harga_Jual ? Number(varian.HargaProduk[0].Harga_Jual) : 0;
         const hargaPromo = varian?.HargaProduk[0]?.Harga_Promo ? Number(varian.HargaProduk[0].Harga_Promo) : null;
         const stokTersedia = varian?.Persediaan[0]?.Stok_Tersedia ? Number(varian.Persediaan[0].Stok_Tersedia) : 0;
+        const totalTerjual = mapTerjual.get(p.Id_Produk) || 0;
 
         return {
           idProduk: p.Id_Produk,
@@ -128,6 +251,7 @@ export class ProdukRepository {
           hargaPromo: hargaPromo,
           stok: stokTersedia,
           statusStok: stokTersedia > 0 ? 'Tersedia' : 'Stok habis',
+          totalTerjual,
         };
       }),
     };
