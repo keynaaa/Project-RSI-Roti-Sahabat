@@ -32,7 +32,9 @@ export class PengirimanService {
     return {
       nomorResi: pengiriman.Nomor_Resi,
       kurir: pengiriman.Kurir?.Nama_Kurir ?? 'Kurir Internal',
+      namaKurir: pengiriman.Kurir?.Nama_Kurir ?? 'Kurir Internal',
       status: pengiriman.Status_Pengiriman,
+      statusPengiriman: pengiriman.Status_Pengiriman,
       tanggalKirim: pengiriman.Tanggal_Pengiriman,
       tanggalEstimasi: pengiriman.Tanggal_Estimasi,
       tanggalDiterima: pengiriman.Tanggal_Diterima,

@@ -48,14 +48,14 @@ export class PembayaranQris extends MetodePembayaran {
 
 export class MetodePembayaranFactory {
   static dari(namaAtauId: string | number): MetodePembayaran {
-    const kunci = String(namaAtauId).toLowerCase();
-    if (kunci.includes("tunai") || kunci === "1" || kunci === "cash") {
+    const kunci = String(namaAtauId).toLowerCase().trim();
+    if (kunci.includes("tunai") || kunci === "1" || kunci === "3" || kunci === "cash") {
       return new PembayaranTunai();
     }
     if (kunci.includes("transfer") || kunci === "2" || kunci === "bank") {
       return new PembayaranTransfer();
     }
-    if (kunci.includes("qris") || kunci === "3") {
+    if (kunci.includes("qris") || kunci === "4" || kunci === "digital") {
       return new PembayaranQris();
     }
     // Default fallback

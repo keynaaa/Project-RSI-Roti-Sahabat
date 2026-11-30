@@ -18,7 +18,7 @@ export class AuthService {
   constructor(
     private readonly penggunaRepo: PenggunaRepository = new PenggunaRepository(),
     private readonly auditRepo: AuditRepository = new AuditRepository()
-  ) {}
+  ) { }
 
   async login(username: string, passwordPlain: string, ip?: string): Promise<{ token: string; user: PenggunaDto }> {
     const dataPengguna = await this.penggunaRepo.cariBerdasarkanUsername(username);
@@ -27,7 +27,8 @@ export class AuthService {
       throw new AutentikasiError("ERR-AUTH-01", "Username atau password salah");
     }
 
-    const peranUtama = dataPengguna.Peran[0]?.Nama_Peran || 'Staff';
+    const peranRaw = dataPengguna.Peran[0]?.Nama_Peran || 'Staff';
+    const peranUtama = peranRaw.toLowerCase().includes('super') || peranRaw.toLowerCase().includes('owner') ? 'Owner' : 'Staff';
     const pengguna = new Pengguna(
       dataPengguna.Id_Pengguna,
       dataPengguna.Nama_Pengguna,
