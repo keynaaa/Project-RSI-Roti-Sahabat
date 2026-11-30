@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
       data: {
         token,
         user,
+        pengguna: user,
       },
     });
 

@@ -19,11 +19,15 @@ export async function GET(req: NextRequest) {
       idAudit: l.Id_Audit_Log,
       waktu: l.Tanggal_Aktivitas,
       pengguna: l.Pengguna?.Nama_Pengguna ?? 'Sistem/Tamu',
+      namaPengguna: l.Pengguna?.Nama_Pengguna ?? 'Sistem/Tamu',
       jenisAktivitas: l.Jenis_Aktivitas,
+      aksi: l.Jenis_Aktivitas,
       namaTabel: l.Nama_Tabel,
       idData: l.Id_Data,
       deskripsi: l.Deskripsi_Aktivitas,
+      detail: l.Deskripsi_Aktivitas,
       ip: l.Alamat_IP,
+      alamatIp: l.Alamat_IP,
       status: l.Status_Aktivitas,
     }));
 

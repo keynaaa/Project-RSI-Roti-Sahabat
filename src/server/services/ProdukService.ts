@@ -68,6 +68,14 @@ export class ProdukService {
       throw new KonflikError("ERR-PRD-03", "Nama produk sudah digunakan");
     }
 
+    // Cek apakah idKategori terdaftar di database
+    const kategori = await prisma.kategori.findUnique({
+      where: { Id_Kategori: input.idKategori },
+    });
+    if (!kategori) {
+      throw new TidakDitemukanError("ERR-KAT-01", `Kategori #${input.idKategori} tidak ditemukan`);
+    }
+
     const defaultGudangId = Number(process.env.DEFAULT_GUDANG_ID) || 1;
     const kodeProduk = `PRD-${Date.now().toString().slice(-6)}`;
     const kodeVarian = `VRN-${Date.now().toString().slice(-6)}`;
@@ -156,6 +164,14 @@ export class ProdukService {
       });
       if (dup) {
         throw new KonflikError("ERR-PRD-03", "Nama produk sudah digunakan");
+      }
+    }
+    if (input.idKategori !== undefined) {
+      const kategori = await prisma.kategori.findUnique({
+        where: { Id_Kategori: input.idKategori },
+      });
+      if (!kategori) {
+        throw new TidakDitemukanError("ERR-KAT-01", `Kategori #${input.idKategori} tidak ditemukan`);
       }
     }
 

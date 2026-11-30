@@ -3,6 +3,8 @@ export interface ItemRekapProduk {
   namaProduk: string;
   jumlahTerjual: number;
   totalPenjualan: number;
+  totalKuantitas?: number;
+  totalOmzet?: number;
 }
 
 export class LaporanPenjualan {
@@ -38,7 +40,14 @@ export class LaporanPenjualan {
       jumlahTransaksi: this.jumlahTransaksi,
       totalPenjualan: this.totalPenjualan,
       totalPenjualanBarang: this.totalPenjualanBarang,
-      rincianProduk: this.rincianProduk,
+      rincianProduk: this.rincianProduk.map((p) => ({
+        idProduk: p.idProduk,
+        namaProduk: p.namaProduk,
+        jumlahTerjual: p.jumlahTerjual,
+        totalKuantitas: p.jumlahTerjual,
+        totalPenjualan: p.totalPenjualan,
+        totalOmzet: p.totalPenjualan,
+      })),
       daftarTransaksi: this.daftarPenjualan,
     };
   }

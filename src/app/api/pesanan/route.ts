@@ -22,7 +22,32 @@ const pesananService = new PesananService();
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const rawBody = await req.json();
+
+    // Normalisasi payload agar fleksibel
+    const body: any = { ...rawBody };
+    if (body.jenisPesanan && !body.metode) {
+      body.metode = body.jenisPesanan === 'Kirim' ? 'Kirim' : 'AmbilDiToko';
+    }
+    if (body.metode === 'Ambil di toko') {
+      body.metode = 'AmbilDiToko';
+    }
+    if (Array.isArray(body.items)) {
+      body.items = body.items.map((i: any) => ({
+        idVarian: Number(i.idVarian || i.idProduk),
+        qty: Number(i.qty || i.kuantitas || 1),
+      }));
+    }
+    if (body.teleponPenerima && !body.telepon) {
+      body.telepon = body.teleponPenerima;
+    }
+    if (body.alamatTujuan && !body.alamat) {
+      body.alamat = body.alamatTujuan;
+    }
+    if (body.kotaTujuan && !body.kota) {
+      body.kota = body.kotaTujuan;
+    }
+
     const parsed = buatPesananSchema.parse(body);
 
     const hasil = await pesananService.buatPesanan(parsed);

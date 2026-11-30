@@ -121,7 +121,16 @@ export class TransaksiService {
     }
 
     // 6. Polimorfisme Metode Pembayaran (PRD 12.3 & 12.4)
-    const metode = MetodePembayaranFactory.dari(input.idMetodePembayaran);
+    const metodeDb = await prisma.metodePembayaran.findUnique({
+      where: { Id_Metode: input.idMetodePembayaran },
+    });
+
+    if (!metodeDb) {
+      throw new TidakDitemukanError("ERR-PAY-01", `Metode pembayaran #${input.idMetodePembayaran} tidak valid atau tidak ditemukan`);
+    }
+
+    const metodeKey = metodeDb.Nama_Metode;
+    const metode = MetodePembayaranFactory.dari(metodeKey);
     const hasilBayar = metode.proses(penjualanDomain.total, input.uangDiterima);
 
     // 7. Atomic Multi-Step Database Transaction (PRD 11.4)
@@ -272,7 +281,12 @@ export class TransaksiService {
 
       return hasil;
     } catch (error: any) {
-      if (error instanceof StokTidakCukupError || error instanceof ValidasiError || error instanceof KonflikError) {
+      if (
+        error instanceof StokTidakCukupError ||
+        error instanceof ValidasiError ||
+        error instanceof KonflikError ||
+        error instanceof TidakDitemukanError
+      ) {
         throw error;
       }
       console.error("Gagal simpan transaksi:", error);

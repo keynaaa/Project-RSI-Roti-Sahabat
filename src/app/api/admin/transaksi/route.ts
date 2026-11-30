@@ -30,7 +30,43 @@ const transaksiService = new TransaksiService();
 export async function POST(req: NextRequest) {
   try {
     const sesi = cekPeran(req, ['Owner', 'Staff']);
-    const body = await req.json();
+    const rawBody = await req.json();
+
+    // Normalisasi format payload
+    const body: any = { ...rawBody };
+
+    if (Array.isArray(body.items)) {
+      body.items = body.items.map((i: any) => ({
+        idVarian: Number(i.idVarian || i.idProduk),
+        qty: Number(i.qty || i.kuantitas || 1),
+      }));
+    }
+
+    if (!body.idMetodePembayaran && body.metodePembayaran?.idMetode) {
+      body.idMetodePembayaran = Number(body.metodePembayaran.idMetode);
+    }
+    if (body.uangDiterima === undefined && body.metodePembayaran?.nominalBayar !== undefined) {
+      body.uangDiterima = Number(body.metodePembayaran.nominalBayar);
+    }
+
+    if (!body.tipeDiskon && body.diskon?.tipe) {
+      const t = String(body.diskon.tipe).toLowerCase();
+      body.tipeDiskon = t === 'nominal' ? 'nominal' : t === 'persen' ? 'persen' : 'tanpa';
+      body.nilaiDiskon = Number(body.diskon.nominal || body.diskon.persen || 0);
+    }
+
+    if (body.kirim === undefined && body.serahTerima?.jenis) {
+      body.kirim = body.serahTerima.jenis === 'Kirim';
+      if (body.kirim) {
+        body.ongkir = Number(body.serahTerima.ongkir || 0);
+        body.idKurir = Number(body.serahTerima.idKurir || 1);
+        body.namaPenerima = body.serahTerima.namaPenerima;
+        body.teleponPenerima = body.serahTerima.teleponPenerima;
+        body.alamatPenerima = body.serahTerima.alamatTujuan;
+        body.kotaPenerima = body.serahTerima.kotaTujuan;
+      }
+    }
+
     const parsed = simpanTransaksiSchema.parse(body);
 
     const hasil = await transaksiService.simpanTransaksi(parsed, sesi);
@@ -72,16 +108,33 @@ export async function GET(req: NextRequest) {
     const mapped = list.map((p) => ({
       idPenjualan: p.Id_Penjualan,
       kodePenjualan: p.Kode_Penjualan,
+      nomorPenjualan: p.Kode_Penjualan,
       tanggal: p.Tanggal_Penjualan,
+      tanggalPenjualan: p.Tanggal_Penjualan,
       kasir: p.Pengguna?.Nama_Pengguna ?? 'Kasir',
+      namaKasir: p.Pengguna?.Nama_Pengguna ?? 'Kasir',
       subtotal: Number(p.Subtotal),
       diskon: Number(p.Diskon),
       biayaLain: Number(p.Biaya_Lain),
       total: Number(p.Total_Penjualan),
+      totalAkhir: Number(p.Total_Penjualan),
+      totalPenjualan: Number(p.Total_Penjualan),
       status: p.Status_Penjualan,
+      statusPenjualan: p.Status_Penjualan,
       metode: p.Pembayaran?.[0]?.MetodePembayaran?.Nama_Metode ?? 'Tunai',
+      metodePembayaran: p.Pembayaran?.[0]?.MetodePembayaran?.Nama_Metode ?? 'Tunai',
       keterangan: p.Keterangan,
       itemCount: p.DetailPenjualan.length,
+      items: p.DetailPenjualan.map((d) => ({
+        idVarian: d.Id_Varian,
+        namaProduk: d.VarianProduk?.Produk?.Nama_Produk || 'Item Roti',
+        kuantitas: d.Jumlah_Item,
+        jumlah: d.Jumlah_Item,
+        harga: Number(d.Harga_Satuan),
+        hargaSatuan: Number(d.Harga_Satuan),
+        diskonItem: Number(d.Diskon_Item || 0),
+        subtotal: Number(d.Jumlah_Item) * Number(d.Harga_Satuan) - Number(d.Diskon_Item || 0),
+      })),
     }));
 
     return NextResponse.json({

@@ -192,21 +192,39 @@ export class PesananService {
       throw new TidakDitemukanError("ERR-ORD-02", "Pesanan tidak ditemukan");
     }
 
+    const itemsMapped = pesanan.DetailPesanan.map((d) => ({
+      idVarian: d.Id_Varian,
+      namaProduk: d.VarianProduk.Produk.Nama_Produk,
+      jumlah: d.Jumlah_Pesanan,
+      kuantitas: d.Jumlah_Pesanan,
+      harga: Number(d.Harga_Satuan),
+      hargaSatuan: Number(d.Harga_Satuan),
+      subtotal: Number(d.Jumlah_Pesanan) * Number(d.Harga_Satuan),
+    }));
+
+    const noWaToko = process.env.TOKO_WHATSAPP || '628123456789';
+    const waUrl = `https://wa.me/${noWaToko}?text=${encodeURIComponent(
+      `Halo Roti Sahabat, saya ingin konfirmasi pesanan #${pesanan.Kode_Pesanan} senilai Rp ${Number(pesanan.Total_Pesanan).toLocaleString('id-ID')}`
+    )}`;
+
     return {
       idPesanan: pesanan.Id_Pesanan,
       kodePesanan: pesanan.Kode_Pesanan,
+      nomorPesanan: pesanan.Kode_Pesanan,
       tanggal: pesanan.Tanggal_Pesanan,
+      tanggalPesanan: pesanan.Tanggal_Pesanan,
       status: pesanan.Status_Pesanan,
+      jenisPesanan: pesanan.Alamat || Number(pesanan.Biaya_Pengiriman) > 0 ? 'Kirim' : 'Ambil di toko',
       totalPesanan: Number(pesanan.Total_Pesanan),
-      items: pesanan.DetailPesanan.map((d) => ({
-        idVarian: d.Id_Varian,
-        namaProduk: d.VarianProduk.Produk.Nama_Produk,
-        jumlah: d.Jumlah_Pesanan,
-        hargaSatuan: Number(d.Harga_Satuan),
-        subtotal: Number(d.Jumlah_Pesanan) * Number(d.Harga_Satuan),
-      })),
+      totalEstimasi: Number(pesanan.Total_Pesanan),
+      biayaPengiriman: Number(pesanan.Biaya_Pengiriman),
       namaPenerima: pesanan.Nama_Penerima,
+      alamatTujuan: pesanan.Alamat,
+      kotaTujuan: pesanan.Kota_Pengiriman,
       kota: pesanan.Kota_Pengiriman,
+      waUrl,
+      whatsappUrl: waUrl,
+      items: itemsMapped,
     };
   }
 
