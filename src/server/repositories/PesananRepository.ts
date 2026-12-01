@@ -26,8 +26,13 @@ export class PesananRepository {
 
   async daftar(status?: string) {
     const where: Prisma.PesananWhereInput = {};
-    if (status) {
+    if (status && (status.toLowerCase() === 'all' || status.toLowerCase() === 'semua')) {
+      // Tampilkan seluruh status pesanan tanpa filter
+    } else if (status) {
       where.Status_Pesanan = status;
+    } else {
+      // Default: Hanya pesanan baru yang belum diproses ke kasir
+      where.Status_Pesanan = 'Baru';
     }
 
     return prisma.pesanan.findMany({

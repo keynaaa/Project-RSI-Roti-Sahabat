@@ -13,9 +13,21 @@ export async function GET(req: NextRequest) {
         Nama_Metode: true,
         Deskripsi: true,
       },
-      orderBy: { Nama_Metode: 'asc' },
+      orderBy: { Id_Metode: 'asc' },
     });
-    return NextResponse.json({ status: 'success', data: daftarMetode });
+
+    // Pastikan metode pembayaran unik berdasarkan Nama_Metode
+    const uniqueMetode: typeof daftarMetode = [];
+    const seenNames = new Set<string>();
+    for (const m of daftarMetode) {
+      const normalized = m.Nama_Metode.trim().toLowerCase();
+      if (!seenNames.has(normalized)) {
+        seenNames.add(normalized);
+        uniqueMetode.push(m);
+      }
+    }
+
+    return NextResponse.json({ status: 'success', data: uniqueMetode });
   } catch (error) {
     return tanganiGalat(error);
   }

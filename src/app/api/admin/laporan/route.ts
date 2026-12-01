@@ -16,14 +16,33 @@ export async function GET(req: NextRequest) {
     const akhirStr = searchParams.get('akhir');
 
     let laporan;
-    if (awalStr && akhirStr) {
+    if (awalStr) {
       // Overloading call with Date, Date (PRD 12.5, AC-33)
-      const awal = new Date(awalStr);
-      const akhir = new Date(akhirStr);
+      const targetAkhirStr = akhirStr || awalStr;
+      let awal: Date;
+      let akhir: Date;
+
+      if (/^\d{4}-\d{2}-\d{2}$/.test(awalStr)) {
+        const [y1, m1, d1] = awalStr.split('-').map(Number);
+        awal = new Date(y1, m1 - 1, d1, 0, 0, 0, 0);
+      } else {
+        awal = new Date(awalStr);
+      }
+
+      if (/^\d{4}-\d{2}-\d{2}$/.test(targetAkhirStr)) {
+        const [y2, m2, d2] = targetAkhirStr.split('-').map(Number);
+        akhir = new Date(y2, m2 - 1, d2, 23, 59, 59, 999);
+      } else {
+        akhir = new Date(targetAkhirStr);
+        if (akhir.getHours() === 0 && akhir.getMinutes() === 0 && akhir.getSeconds() === 0) {
+          akhir.setHours(23, 59, 59, 999);
+        }
+      }
+
       laporan = await laporanService.ringkasan(awal, akhir);
     } else {
       // Overloading call with Periode enum (PRD 12.5, AC-33)
-      laporan = await laporanService.ringkasan(periode || 'Semua');
+      laporan = await laporanService.ringkasan((periode || 'Bulanan') as PeriodePilihan);
     }
 
     return NextResponse.json({
