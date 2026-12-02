@@ -36,9 +36,6 @@ const config: Config = {
         '3xl': '1.5rem',
         '4xl': '2rem',
       },
-      fontFamily: {
-        sans: ['var(--font-plus-jakarta)', 'sans-serif'],
-      },
     },
   },
   plugins: [],
