@@ -1,13 +1,6 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { AppLayoutShell } from '@/components/layout/AppLayoutShell';
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  variable: '--font-plus-jakarta',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: 'Roti Sahabat Kebumen - Fresh • Enak • Terpercaya',
@@ -21,7 +14,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" className={plusJakartaSans.variable}>
+    <html lang="id">
       <body>
         <AppLayoutShell>{children}</AppLayoutShell>
       </body>
