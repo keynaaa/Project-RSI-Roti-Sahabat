@@ -17,10 +17,10 @@ export default function HomePage() {
   const produkList: ProdukItem[] = Array.isArray(rawData) ? rawData : rawData?.items || [];
 
   const categories = [
-    { nama: 'Roti', icon: '≡ƒì₧', deskripsi: 'Roti manis, tawar, sobek, & isi' },
-    { nama: 'Bolu', icon: '≡ƒì░', deskripsi: 'Bolu gulung & cake jadoel lembut' },
-    { nama: 'Kue Kering', icon: '≡ƒì¬', deskripsi: 'Nastar, kastengel, & semprit renyah' },
-    { nama: 'Bolen', icon: '≡ƒÑÉ', deskripsi: 'Bolen pisang cokelat & keju gurih' },
+    { nama: 'Roti', icon: '🍞', deskripsi: 'Roti manis, tawar, sobek, & isi' },
+    { nama: 'Bolu', icon: '🍰', deskripsi: 'Bolu gulung & cake jadoel lembut' },
+    { nama: 'Kue Kering', icon: '🍪', deskripsi: 'Nastar, kastengel, & semprit renyah' },
+    { nama: 'Bolen', icon: '🥐', deskripsi: 'Bolen pisang cokelat & keju gurih' },
   ];
 
   return (
@@ -38,7 +38,7 @@ export default function HomePage() {
           </h1>
 
           <p className="text-xl sm:text-2xl font-bold tracking-widest text-neutral uppercase">
-            Fresh ΓÇó Enak ΓÇó Terpercaya
+            Fresh • Enak • Terpercaya
           </p>
 
           <p className="text-base sm:text-lg text-neutral-muted max-w-2xl mx-auto">
@@ -122,7 +122,7 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="text-center py-12 rounded-3xl bg-tertiary border border-tertiary-dark">
-            <span className="text-4xl block mb-2">≡ƒì₧</span>
+            <span className="text-4xl block mb-2">🍞</span>
             <p className="font-bold text-primary">Belum ada produk yang ditampilkan.</p>
           </div>
         )}
