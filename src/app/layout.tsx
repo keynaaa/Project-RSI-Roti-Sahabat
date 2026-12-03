@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import { AppLayoutShell } from '@/components/layout/AppLayoutShell';
 
 export const metadata: Metadata = {
   title: 'Roti Sahabat Kebumen - Fresh • Enak • Terpercaya',
@@ -15,9 +14,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="id">
-      <body>
-        <AppLayoutShell>{children}</AppLayoutShell>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
