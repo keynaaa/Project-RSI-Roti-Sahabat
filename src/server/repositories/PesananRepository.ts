@@ -51,11 +51,33 @@ export class PesananRepository {
     });
   }
 
+  async daftarBerdasarkanPengguna(idPengguna: number) {
+    return prisma.pesanan.findMany({
+      where: { Id_Pengguna: idPengguna },
+      orderBy: { Id_Pesanan: 'desc' },
+      include: {
+        Pelanggan: true,
+        Pengiriman: {
+          orderBy: { Id_Pengiriman: 'desc' },
+          take: 1,
+        },
+        DetailPesanan: {
+          include: {
+            VarianProduk: {
+              include: { Produk: true },
+            },
+          },
+        },
+      },
+    });
+  }
+
   async buat(
     tx: Prisma.TransactionClient,
     data: {
       kodePesanan: string;
       idPelanggan: number;
+      idPengguna?: number | null;
       idCabang: number;
       catatan?: string | null;
       namaPenerima?: string | null;
@@ -71,6 +93,7 @@ export class PesananRepository {
       data: {
         Kode_Pesanan: data.kodePesanan,
         Id_Pelanggan: data.idPelanggan,
+        Id_Pengguna: data.idPengguna ?? null,
         Id_Cabang: data.idCabang,
         Catatan_Pesanan: data.catatan,
         Nama_Penerima: data.namaPenerima,

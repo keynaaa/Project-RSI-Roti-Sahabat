@@ -65,7 +65,7 @@ export default function PesananMasukAdminPage() {
             placeholder="Cari no pesanan / pelanggan..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-full border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-hidden"
+            className="w-full pl-10 pr-4 py-2 rounded-full border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-none"
           />
         </div>
 
@@ -77,7 +77,7 @@ export default function PesananMasukAdminPage() {
               onClick={() => setStatusTab('Baru')}
               className={`px-3 py-1.5 rounded-full font-bold transition-all ${
                 statusTab === 'Baru'
-                  ? 'bg-primary text-white shadow-xs'
+                  ? 'bg-primary text-white shadow-sm'
                   : 'text-neutral hover:text-primary'
               }`}
             >
@@ -88,7 +88,7 @@ export default function PesananMasukAdminPage() {
               onClick={() => setStatusTab('Semua')}
               className={`px-3 py-1.5 rounded-full font-bold transition-all ${
                 statusTab === 'Semua'
-                  ? 'bg-primary text-white shadow-xs'
+                  ? 'bg-primary text-white shadow-sm'
                   : 'text-neutral hover:text-primary'
               }`}
             >
@@ -115,7 +115,7 @@ export default function PesananMasukAdminPage() {
       </div>
 
       {/* Tabel Pesanan Masuk sesuai PRD SCR-13 */}
-      <div className="bg-white rounded-3xl border border-tertiary-dark shadow-xs overflow-hidden">
+      <div className="bg-white rounded-3xl border border-tertiary-dark shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-tertiary border-b border-tertiary-dark text-primary uppercase tracking-wider font-bold">

@@ -10,6 +10,7 @@ import { fetcher } from '@/lib/api';
 import { formatRupiah } from '@/lib/utils';
 import { ProdukItem } from '@/types';
 import { useCartStore } from '@/store/useCartStore';
+import { useAuthStore } from '@/store/useAuthStore';
 import { ProductCard } from '@/components/katalog/ProductCard';
 import { Button } from '@/components/ui/Button';
 
@@ -17,6 +18,7 @@ export default function DetailProdukPage() {
   const params = useParams();
   const router = useRouter();
   const idProduk = params?.id;
+  const user = useAuthStore((state) => state.user);
 
   const { data: produk, isLoading, error } = useSWR<ProdukItem>(
     idProduk ? `/api/produk/${idProduk}` : null,
@@ -66,6 +68,10 @@ export default function DetailProdukPage() {
 
   const handleTambahKeranjang = () => {
     if (isHabis) return;
+    if (!user) {
+      router.push(`/login?redirect=${encodeURIComponent(`/produk/${idProduk}`)}`);
+      return;
+    }
     const sukses = tambahItem(
       {
         idProduk: produk.idProduk,
@@ -100,7 +106,7 @@ export default function DetailProdukPage() {
       {/* Grid 2 Kolom Detail Produk */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 items-start">
         {/* Kolom Kiri: Foto Besar */}
-        <div className="relative aspect-[4/3] sm:aspect-square min-h-[260px] w-full rounded-3xl overflow-hidden bg-tertiary border border-tertiary-dark shadow-xs">
+        <div className="relative aspect-[4/3] sm:aspect-square min-h-[260px] w-full rounded-3xl overflow-hidden bg-tertiary border border-tertiary-dark shadow-sm">
           {produk.foto ? (
             <Image
               src={produk.foto}

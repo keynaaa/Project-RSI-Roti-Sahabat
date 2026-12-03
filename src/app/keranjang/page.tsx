@@ -1,22 +1,26 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { Trash2, Minus, Plus, ShoppingBag, ArrowRight, Store, Truck, AlertCircle } from 'lucide-react';
+import useSWR from 'swr';
+import { Trash2, Minus, Plus, ShoppingBag, ArrowRight, Store, Truck, AlertCircle, Wallet } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
+import { useAuthStore } from '@/store/useAuthStore';
 import { formatRupiah } from '@/lib/utils';
-import { apiRequest } from '@/lib/api';
+import { apiRequest, fetcher } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 
 export default function KeranjangPage() {
   const router = useRouter();
+  const { user, hasHydrated } = useAuthStore();
   const { items, kurangiItem, ubahKuantitas, hapusItem, kosongkanKeranjang, hitungTotal } =
     useCartStore();
 
   const [metodeSerah, setMetodeSerah] = useState<'Ambil di toko' | 'Kirim'>('Ambil di toko');
+  const [metodePembayaran, setMetodePembayaran] = useState<string>('Transfer Bank');
 
   // Form penerima jika kirim
   const [namaPenerima, setNamaPenerima] = useState('');
@@ -29,7 +33,42 @@ export default function KeranjangPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorPesan, setErrorPesan] = useState('');
 
+  useEffect(() => {
+    if (hasHydrated && !user) {
+      router.replace('/login?redirect=/keranjang');
+    }
+  }, [hasHydrated, user, router]);
+
+  const { data: profilUser } = useSWR<any>(user ? '/api/profil' : null, fetcher);
+  const { data: daftarMetode } = useSWR<any[]>(user ? '/api/metode-pembayaran' : null, fetcher);
+
+  useEffect(() => {
+    if (profilUser) {
+      setNamaPenerima((prev) => prev || profilUser.namaLengkap || '');
+      setTeleponPenerima((prev) => prev || profilUser.noTelp || '');
+    }
+  }, [profilUser]);
+
+  useEffect(() => {
+    if (daftarMetode && daftarMetode.length > 0) {
+      setMetodePembayaran((prev) =>
+        daftarMetode.some((m) => m.Nama_Metode === prev) ? prev : daftarMetode[0].Nama_Metode
+      );
+    }
+  }, [daftarMetode]);
+
   const total = hitungTotal();
+
+  if (!hasHydrated || !user) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
+        <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+        <span className="text-xs font-bold text-neutral-muted">
+          Memverifikasi akun pelanggan...
+        </span>
+      </div>
+    );
+  }
 
   const handleBukaKonfirmasi = () => {
     setErrorPesan('');
@@ -52,6 +91,7 @@ export default function KeranjangPage() {
     try {
       const payload = {
         metode: metodeSerah === 'Ambil di toko' ? 'AmbilDiToko' : 'Kirim',
+        metodePembayaran,
         items: items.map((i) => ({
           idVarian: Number(i.idVarian || i.idProduk),
           qty: Number(i.kuantitas),
@@ -90,7 +130,7 @@ export default function KeranjangPage() {
     return (
       <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-6">
         <div className="w-24 h-24 mx-auto rounded-full bg-tertiary flex items-center justify-center text-4xl">
-          ≡ƒì₧
+          🍞
         </div>
         <h2 className="text-3xl font-black italic text-primary">Keranjang Belanja Kosong</h2>
         <p className="text-sm text-neutral-muted max-w-sm mx-auto">
@@ -129,7 +169,7 @@ export default function KeranjangPage() {
           {items.map((item) => (
             <div
               key={item.idVarian}
-              className="p-4 sm:p-5 rounded-3xl bg-tertiary/40 border border-tertiary-dark flex items-center gap-4 hover:shadow-xs transition-shadow"
+              className="p-4 sm:p-5 rounded-3xl bg-tertiary/40 border border-tertiary-dark flex items-center gap-4 hover:shadow-sm transition-shadow"
             >
               {/* Foto Item */}
               <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-tertiary overflow-hidden shrink-0 border border-tertiary-dark">
@@ -142,7 +182,7 @@ export default function KeranjangPage() {
                     sizes="96px"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-3xl">≡ƒì₧</div>
+                  <div className="w-full h-full flex items-center justify-center text-3xl">🍞</div>
                 )}
               </div>
 
@@ -222,7 +262,7 @@ export default function KeranjangPage() {
                 onClick={() => setMetodeSerah('Ambil di toko')}
                 className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center gap-1.5 transition-all ${
                   metodeSerah === 'Ambil di toko'
-                    ? 'border-primary bg-tertiary text-primary shadow-2xs'
+                    ? 'border-primary bg-tertiary text-primary shadow-sm'
                     : 'border-tertiary-dark hover:bg-tertiary/40 text-neutral'
                 }`}
               >
@@ -235,7 +275,7 @@ export default function KeranjangPage() {
                 onClick={() => setMetodeSerah('Kirim')}
                 className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center gap-1.5 transition-all ${
                   metodeSerah === 'Kirim'
-                    ? 'border-primary bg-tertiary text-primary shadow-2xs'
+                    ? 'border-primary bg-tertiary text-primary shadow-sm'
                     : 'border-tertiary-dark hover:bg-tertiary/40 text-neutral'
                 }`}
               >
@@ -260,7 +300,7 @@ export default function KeranjangPage() {
                   placeholder="Contoh: Budi Santoso"
                   value={namaPenerima}
                   onChange={(e) => setNamaPenerima(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-hidden"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-none"
                 />
               </div>
 
@@ -273,7 +313,7 @@ export default function KeranjangPage() {
                   placeholder="Contoh: 08123456789"
                   value={teleponPenerima}
                   onChange={(e) => setTeleponPenerima(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-hidden"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-none"
                 />
               </div>
 
@@ -286,7 +326,7 @@ export default function KeranjangPage() {
                   rows={2}
                   value={alamatLengkap}
                   onChange={(e) => setAlamatLengkap(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-hidden"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-none"
                 />
               </div>
 
@@ -298,7 +338,7 @@ export default function KeranjangPage() {
                   type="text"
                   value={kotaTujuan}
                   onChange={(e) => setKotaTujuan(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-hidden"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-none"
                 />
               </div>
             </div>
@@ -314,8 +354,35 @@ export default function KeranjangPage() {
               placeholder="Contoh: bungkus kardus, tanpa pita..."
               value={catatan}
               onChange={(e) => setCatatan(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-white border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-hidden"
+              className="w-full px-3 py-2 rounded-xl bg-white border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-none"
             />
+          </div>
+
+          {/* Pilihan Metode Pembayaran */}
+          <div>
+            <label className="text-[11px] font-semibold text-neutral-muted flex items-center gap-1 mb-1">
+              <Wallet className="w-3.5 h-3.5 text-primary" />
+              <span>Metode Pembayaran</span>
+            </label>
+            <select
+              value={metodePembayaran}
+              onChange={(e) => setMetodePembayaran(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-white border border-tertiary-dark text-xs font-semibold text-neutral focus:ring-1 focus:ring-primary focus:outline-none"
+            >
+              {daftarMetode && daftarMetode.length > 0 ? (
+                daftarMetode.map((m) => (
+                  <option key={m.Id_Metode} value={m.Nama_Metode}>
+                    {m.Nama_Metode}
+                  </option>
+                ))
+              ) : (
+                <>
+                  <option value="Transfer Bank">Transfer Bank</option>
+                  <option value="Tunai">Tunai (Bayar di Toko)</option>
+                  <option value="QRIS">QRIS</option>
+                </>
+              )}
+            </select>
           </div>
 
           {/* Rincian Total */}
@@ -369,6 +436,10 @@ export default function KeranjangPage() {
             <div className="flex justify-between">
               <strong>Metode:</strong>
               <span>{metodeSerah}</span>
+            </div>
+            <div className="flex justify-between">
+              <strong>Pembayaran:</strong>
+              <span>{metodePembayaran}</span>
             </div>
             {metodeSerah === 'Kirim' && (
               <>

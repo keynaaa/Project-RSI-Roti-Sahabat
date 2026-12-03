@@ -17,10 +17,10 @@ export default function HomePage() {
   const produkList: ProdukItem[] = Array.isArray(rawData) ? rawData : rawData?.items || [];
 
   const categories = [
-    { nama: 'Roti', icon: '≡ƒì₧', deskripsi: 'Roti manis, tawar, sobek, & isi' },
-    { nama: 'Bolu', icon: '≡ƒì░', deskripsi: 'Bolu gulung & cake jadoel lembut' },
-    { nama: 'Kue Kering', icon: '≡ƒì¬', deskripsi: 'Nastar, kastengel, & semprit renyah' },
-    { nama: 'Bolen', icon: '≡ƒÑÉ', deskripsi: 'Bolen pisang cokelat & keju gurih' },
+    { nama: 'Roti', icon: '🍞', deskripsi: 'Roti manis, tawar, sobek, & isi' },
+    { nama: 'Bolu', icon: '🍰', deskripsi: 'Bolu gulung & cake jadoel lembut' },
+    { nama: 'Kue Kering', icon: '🍪', deskripsi: 'Nastar, kastengel, & semprit renyah' },
+    { nama: 'Bolen', icon: '🥐', deskripsi: 'Bolen pisang cokelat & keju gurih' },
   ];
 
   return (
@@ -28,7 +28,7 @@ export default function HomePage() {
       {/* Hero Banner Lavender */}
       <section className="bg-bakery-pattern border-b border-tertiary-dark py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white text-primary text-xs font-bold border border-tertiary-dark shadow-xs animate-bounce">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white text-primary text-xs font-bold border border-tertiary-dark shadow-sm animate-bounce">
             <Sparkles className="w-4 h-4 text-amber-500" />
             <span>Kelezatan Roti Asli Kebumen Setiap Hari</span>
           </div>
@@ -38,7 +38,7 @@ export default function HomePage() {
           </h1>
 
           <p className="text-xl sm:text-2xl font-bold tracking-widest text-neutral uppercase">
-            Fresh ΓÇó Enak ΓÇó Terpercaya
+            Fresh • Enak • Terpercaya
           </p>
 
           <p className="text-base sm:text-lg text-neutral-muted max-w-2xl mx-auto">
@@ -111,7 +111,7 @@ export default function HomePage() {
         {isLoading ? (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
             {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="rounded-3xl bg-tertiary/60 animate-pulse aspect-3/4" />
+              <div key={n} className="rounded-3xl bg-tertiary/60 animate-pulse aspect-[3/4]" />
             ))}
           </div>
         ) : produkList && produkList.length > 0 ? (
@@ -122,7 +122,7 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="text-center py-12 rounded-3xl bg-tertiary border border-tertiary-dark">
-            <span className="text-4xl block mb-2">≡ƒì₧</span>
+            <span className="text-4xl block mb-2">🍞</span>
             <p className="font-bold text-primary">Belum ada produk yang ditampilkan.</p>
           </div>
         )}
@@ -133,7 +133,7 @@ export default function HomePage() {
         <div className="rounded-3xl bg-tertiary border border-tertiary-dark p-8 sm:p-12">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
             <div className="flex flex-col items-center gap-3">
-              <div className="w-14 h-14 rounded-2xl bg-white text-primary flex items-center justify-center shadow-xs">
+              <div className="w-14 h-14 rounded-2xl bg-white text-primary flex items-center justify-center shadow-sm">
                 <Clock className="w-7 h-7" />
               </div>
               <h3 className="font-black italic text-xl text-primary">Fresh Setiap Hari</h3>
@@ -143,7 +143,7 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-col items-center gap-3">
-              <div className="w-14 h-14 rounded-2xl bg-white text-primary flex items-center justify-center shadow-xs">
+              <div className="w-14 h-14 rounded-2xl bg-white text-primary flex items-center justify-center shadow-sm">
                 <Award className="w-7 h-7" />
               </div>
               <h3 className="font-black italic text-xl text-primary">Bahan Berkualitas</h3>
@@ -153,7 +153,7 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-col items-center gap-3">
-              <div className="w-14 h-14 rounded-2xl bg-white text-primary flex items-center justify-center shadow-xs">
+              <div className="w-14 h-14 rounded-2xl bg-white text-primary flex items-center justify-center shadow-sm">
                 <ThumbsUp className="w-7 h-7" />
               </div>
               <h3 className="font-black italic text-xl text-primary">Harga Bersahabat</h3>

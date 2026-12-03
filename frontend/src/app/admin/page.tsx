@@ -27,6 +27,8 @@ export default function DasborPage() {
   useEffect(() => {
     if (hasHydrated && !user) {
       router.push('/login');
+    } else if (hasHydrated && user?.peran === 'Customer') {
+      router.push('/');
     }
   }, [hasHydrated, user, router]);
 
@@ -85,7 +87,7 @@ export default function DasborPage() {
       {/* 4 Kartu Ringkasan Metrik */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         {/* 1. Pesanan Baru */}
-        <div className="p-6 rounded-3xl bg-white border border-tertiary-dark shadow-xs flex flex-col justify-between space-y-3">
+        <div className="p-6 rounded-3xl bg-white border border-tertiary-dark shadow-sm flex flex-col justify-between space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-neutral-muted">
               Pesanan Baru
@@ -108,7 +110,7 @@ export default function DasborPage() {
         </div>
 
         {/* 2. Transaksi Hari Ini */}
-        <div className="p-6 rounded-3xl bg-white border border-tertiary-dark shadow-xs flex flex-col justify-between space-y-3">
+        <div className="p-6 rounded-3xl bg-white border border-tertiary-dark shadow-sm flex flex-col justify-between space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-neutral-muted">
               Transaksi Hari Ini
@@ -131,7 +133,7 @@ export default function DasborPage() {
         </div>
 
         {/* 3. Stok Menipis */}
-        <div className="p-6 rounded-3xl bg-white border border-tertiary-dark shadow-xs flex flex-col justify-between space-y-3">
+        <div className="p-6 rounded-3xl bg-white border border-tertiary-dark shadow-sm flex flex-col justify-between space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-neutral-muted">
               Stok Menipis (≤5)
@@ -227,7 +229,7 @@ export default function DasborPage() {
       </div>
 
       {/* Tabel 5 Produk Stok Menipis */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-white border border-tertiary-dark shadow-xs space-y-4">
+      <div className="p-6 sm:p-8 rounded-3xl bg-white border border-tertiary-dark shadow-sm space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-rose-600" />

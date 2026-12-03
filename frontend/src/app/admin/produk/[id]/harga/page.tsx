@@ -133,7 +133,7 @@ export default function UbahHargaPage() {
                 placeholder="Contoh: 22000"
                 value={hargaBaru}
                 onChange={(e) => setHargaBaru(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-full border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-hidden"
+                className="w-full px-4 py-2.5 rounded-full border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-none"
               />
             </div>
 
@@ -174,7 +174,7 @@ export default function UbahHargaPage() {
           Tabel Riwayat Perubahan Harga
         </h3>
 
-        <div className="bg-white rounded-3xl border border-tertiary-dark shadow-xs overflow-hidden">
+        <div className="bg-white rounded-3xl border border-tertiary-dark shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-tertiary border-b border-tertiary-dark text-primary uppercase tracking-wider font-bold">

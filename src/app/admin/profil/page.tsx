@@ -127,7 +127,7 @@ export default function ProfilTokoPage() {
         {/* Ringkasan Kartu Identitas Toko */}
         <div className="p-6 rounded-3xl bg-white border border-tertiary-dark space-y-4">
           <div className="w-16 h-16 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-3xl shadow-md mx-auto">
-            ≡ƒì₧
+            🍞
           </div>
           <div className="text-center space-y-1">
             <h3 className="font-black italic text-primary text-lg">
@@ -155,7 +155,7 @@ export default function ProfilTokoPage() {
         </div>
 
         {/* Formulir Profil Toko */}
-        <div className="md:col-span-2 p-6 sm:p-8 rounded-3xl bg-white border border-tertiary-dark shadow-xs">
+        <div className="md:col-span-2 p-6 sm:p-8 rounded-3xl bg-white border border-tertiary-dark shadow-sm">
           {isLoading ? (
             <div className="py-12 text-center text-sm text-neutral-muted">Memuat data profil...</div>
           ) : (
@@ -170,7 +170,7 @@ export default function ProfilTokoPage() {
                     type="text"
                     disabled={!isOwner}
                     {...register('namaCabang')}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-hidden disabled:bg-neutral-light disabled:cursor-not-allowed"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-none disabled:bg-neutral-light disabled:cursor-not-allowed"
                   />
                 </div>
                 {errors.namaCabang && (
@@ -190,7 +190,7 @@ export default function ProfilTokoPage() {
                     type="text"
                     disabled={!isOwner}
                     {...register('namaPenanggungJawab')}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-hidden disabled:bg-neutral-light disabled:cursor-not-allowed"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-none disabled:bg-neutral-light disabled:cursor-not-allowed"
                   />
                 </div>
                 {errors.namaPenanggungJawab && (
@@ -210,7 +210,7 @@ export default function ProfilTokoPage() {
                     type="text"
                     disabled={!isOwner}
                     {...register('noTelepon')}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-hidden disabled:bg-neutral-light disabled:cursor-not-allowed"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-none disabled:bg-neutral-light disabled:cursor-not-allowed"
                   />
                 </div>
                 {errors.noTelepon && (
@@ -230,7 +230,7 @@ export default function ProfilTokoPage() {
                     rows={3}
                     disabled={!isOwner}
                     {...register('alamat')}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-hidden disabled:bg-neutral-light disabled:cursor-not-allowed"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-none disabled:bg-neutral-light disabled:cursor-not-allowed"
                   />
                 </div>
                 {errors.alamat && (

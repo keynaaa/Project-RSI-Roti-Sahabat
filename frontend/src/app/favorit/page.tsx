@@ -37,7 +37,7 @@ export default function FavoritPage() {
       {isLoading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
           {[1, 2, 3, 4].map((n) => (
-            <div key={n} className="rounded-3xl bg-tertiary/60 animate-pulse aspect-3/4" />
+            <div key={n} className="rounded-3xl bg-tertiary/60 animate-pulse aspect-[3/4]" />
           ))}
         </div>
       ) : produkList && produkList.length > 0 ? (

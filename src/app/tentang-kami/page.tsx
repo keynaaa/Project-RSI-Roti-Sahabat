@@ -57,7 +57,7 @@ export default function TentangKamiPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="p-6 rounded-3xl bg-tertiary border border-tertiary-dark text-center space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-white text-primary mx-auto flex items-center justify-center font-bold">
-              ≡ƒÑû
+              🥖
             </div>
             <h3 className="font-black italic text-xl text-primary">Fresh Harian</h3>
             <p className="text-xs text-neutral-muted">
@@ -67,7 +67,7 @@ export default function TentangKamiPage() {
 
           <div className="p-6 rounded-3xl bg-tertiary border border-tertiary-dark text-center space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-white text-primary mx-auto flex items-center justify-center font-bold">
-              Γ¡É
+              ⭐
             </div>
             <h3 className="font-black italic text-xl text-primary">Enak & Istimewa</h3>
             <p className="text-xs text-neutral-muted">
@@ -77,7 +77,7 @@ export default function TentangKamiPage() {
 
           <div className="p-6 rounded-3xl bg-tertiary border border-tertiary-dark text-center space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-white text-primary mx-auto flex items-center justify-center font-bold">
-              ≡ƒñ¥
+              🤝
             </div>
             <h3 className="font-black italic text-xl text-primary">Terpercaya</h3>
             <p className="text-xs text-neutral-muted">

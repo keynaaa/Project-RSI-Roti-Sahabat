@@ -307,7 +307,7 @@ function KasirPOSContent() {
                 placeholder="Ketik nama roti atau sentuh kartu untuk menambah..."
                 value={searchProduk}
                 onChange={(e) => setSearchProduk(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-full border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-hidden"
+                className="w-full pl-10 pr-4 py-2.5 rounded-full border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-none"
               />
             </div>
 
@@ -325,7 +325,7 @@ function KasirPOSContent() {
                       type="button"
                       disabled={isHabis}
                       onClick={() => handleTambahItem(p)}
-                      className={`p-3 rounded-2xl border text-left flex flex-col justify-between transition-all hover:shadow-xs active:scale-95 ${
+                      className={`p-3 rounded-2xl border text-left flex flex-col justify-between transition-all hover:shadow-sm active:scale-95 ${
                         isHabis
                           ? 'opacity-40 bg-gray-50 border-gray-200 cursor-not-allowed'
                           : 'bg-tertiary/40 border-tertiary-dark hover:border-primary'
@@ -375,7 +375,7 @@ function KasirPOSContent() {
                       {item.namaProduk}
                     </span>
                     <span className="text-neutral-muted text-[11px]">
-                      {formatRupiah(item.harga)} ├ù {item.kuantitas}
+                      {formatRupiah(item.harga)} × {item.kuantitas}
                     </span>
                   </div>
 
@@ -653,7 +653,7 @@ function KasirPOSContent() {
         <div className="space-y-4">
           {/* Header Ikon Berhasil */}
           <div className="text-center space-y-1">
-            <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center shadow-xs">
+            <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center shadow-sm">
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h4 className="font-black italic text-primary text-xl">Pembayaran Diterima</h4>

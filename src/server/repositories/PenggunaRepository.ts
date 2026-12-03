@@ -19,6 +19,86 @@ export class PenggunaRepository {
       },
     });
   }
+
+  async cariBerdasarkanUsernameAtauEmail(identifier: string) {
+    return prisma.pengguna.findFirst({
+      where: {
+        OR: [{ Username: identifier }, { Email: identifier }],
+      },
+      include: {
+        Peran: true,
+      },
+    });
+  }
+
+  async cariBerdasarkanEmail(email: string) {
+    return prisma.pengguna.findUnique({
+      where: { Email: email },
+      include: {
+        Peran: true,
+      },
+    });
+  }
+
+  async buatPelanggan(data: {
+    nama: string;
+    username: string;
+    email: string;
+    passwordHash: string;
+    noTelp: string;
+  }) {
+    return prisma.$transaction(async (tx) => {
+      const pengguna = await tx.pengguna.create({
+        data: {
+          Nama_Pengguna: data.nama,
+          Username: data.username,
+          Email: data.email,
+          Password_Hash: data.passwordHash,
+          No_Telp: data.noTelp,
+          Status_Aktif: true,
+          Peran: {
+            create: {
+              Nama_Peran: 'Customer',
+              Deskripsi_Peran: 'Pelanggan toko Roti Sahabat',
+              Status_Aktif: true,
+            },
+          },
+        },
+        include: {
+          Peran: true,
+        },
+      });
+
+      await tx.pelanggan.create({
+        data: {
+          Nama_Pelanggan: data.nama,
+          Jenis_Pelanggan: 'Terdaftar',
+          No_Telp: data.noTelp,
+        },
+      });
+
+      return pengguna;
+    });
+  }
+
+  async perbaruiProfil(
+    idPengguna: number,
+    data: { nama?: string; noTelp?: string; email?: string; passwordHash?: string }
+  ) {
+    const updateData: Prisma.PenggunaUpdateInput = {
+      Tanggal_Diubah: new Date(),
+    };
+    if (data.nama !== undefined) updateData.Nama_Pengguna = data.nama;
+    if (data.noTelp !== undefined) updateData.No_Telp = data.noTelp;
+    if (data.email !== undefined) updateData.Email = data.email;
+    if (data.passwordHash !== undefined) updateData.Password_Hash = data.passwordHash;
+
+    return prisma.pengguna.update({
+      where: { Id_Pengguna: idPengguna },
+      data: updateData,
+      include: { Peran: true },
+    });
+  }
 }
 
 export class AuditRepository {

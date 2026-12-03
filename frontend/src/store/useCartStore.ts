@@ -3,7 +3,10 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { CartItem } from '@/types';
 
 interface CartState {
+  activeUserId: number | null;
+  cartsByUser: Record<string, CartItem[]>;
   items: CartItem[];
+  setActiveUser: (userId: number | null) => void;
   tambahItem: (item: Omit<CartItem, 'kuantitas'>, qty?: number) => boolean;
   kurangiItem: (idVarian: number) => void;
   ubahKuantitas: (idVarian: number, qty: number) => void;
@@ -16,10 +19,26 @@ interface CartState {
 export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
+      activeUserId: null,
+      cartsByUser: {},
       items: [],
 
+      setActiveUser: (userId: number | null) => {
+        const { cartsByUser } = get();
+        if (!userId) {
+          set({ activeUserId: null, items: [] });
+          return;
+        }
+        const key = String(userId);
+        const userItems = cartsByUser[key] || [];
+        set({ activeUserId: userId, items: userItems });
+      },
+
       tambahItem: (item, qty = 1) => {
-        const { items } = get();
+        const { activeUserId, cartsByUser, items } = get();
+        if (!activeUserId) {
+          return false;
+        }
         const targetId = Number(item.idVarian || item.idProduk);
         const existing = items.find((i) => Number(i.idVarian || i.idProduk) === targetId);
         const currentQty = existing ? existing.kuantitas : 0;
@@ -30,72 +49,110 @@ export const useCartStore = create<CartState>()(
           return false; // melebihi batas stok
         }
 
-        if (existing) {
-          set({
-            items: items.map((i) =>
+        const nextItems = existing
+          ? items.map((i) =>
               Number(i.idVarian || i.idProduk) === targetId
                 ? { ...i, kuantitas: targetQty }
                 : i
-            ),
-          });
-        } else {
-          set({
-            items: [...items, { ...item, idVarian: targetId, kuantitas: qty }],
-          });
-        }
+            )
+          : [...items, { ...item, idVarian: targetId, kuantitas: qty }];
+
+        set({
+          items: nextItems,
+          cartsByUser: {
+            ...cartsByUser,
+            [String(activeUserId)]: nextItems,
+          },
+        });
         return true;
       },
 
       kurangiItem: (idVarian: number) => {
-        const { items } = get();
+        const { activeUserId, cartsByUser, items } = get();
         const targetId = Number(idVarian);
         const existing = items.find((i) => Number(i.idVarian || i.idProduk) === targetId);
         if (!existing) return;
 
-        if (existing.kuantitas > 1) {
-          set({
-            items: items.map((i) =>
-              Number(i.idVarian || i.idProduk) === targetId
-                ? { ...i, kuantitas: i.kuantitas - 1 }
-                : i
-            ),
-          });
-        } else {
-          set({
-            items: items.filter((i) => Number(i.idVarian || i.idProduk) !== targetId),
-          });
-        }
+        const nextItems =
+          existing.kuantitas > 1
+            ? items.map((i) =>
+                Number(i.idVarian || i.idProduk) === targetId
+                  ? { ...i, kuantitas: i.kuantitas - 1 }
+                  : i
+              )
+            : items.filter((i) => Number(i.idVarian || i.idProduk) !== targetId);
+
+        set({
+          items: nextItems,
+          ...(activeUserId
+            ? {
+                cartsByUser: {
+                  ...cartsByUser,
+                  [String(activeUserId)]: nextItems,
+                },
+              }
+            : {}),
+        });
       },
 
       ubahKuantitas: (idVarian: number, qty: number) => {
-        const { items } = get();
+        const { activeUserId, cartsByUser, items } = get();
         const targetId = Number(idVarian);
-        if (qty <= 0) {
-          set({ items: items.filter((i) => Number(i.idVarian || i.idProduk) !== targetId) });
-          return;
-        }
+        const nextItems =
+          qty <= 0
+            ? items.filter((i) => Number(i.idVarian || i.idProduk) !== targetId)
+            : items.map((i) => {
+                if (Number(i.idVarian || i.idProduk) === targetId) {
+                  const maxStok = Number(i.stokTersedia) > 0 ? Number(i.stokTersedia) : 999;
+                  const safeQty = Math.min(qty, maxStok);
+                  return { ...i, kuantitas: safeQty };
+                }
+                return i;
+              });
 
         set({
-          items: items.map((i) => {
-            if (Number(i.idVarian || i.idProduk) === targetId) {
-              const maxStok = Number(i.stokTersedia) > 0 ? Number(i.stokTersedia) : 999;
-              const safeQty = Math.min(qty, maxStok);
-              return { ...i, kuantitas: safeQty };
-            }
-            return i;
-          }),
+          items: nextItems,
+          ...(activeUserId
+            ? {
+                cartsByUser: {
+                  ...cartsByUser,
+                  [String(activeUserId)]: nextItems,
+                },
+              }
+            : {}),
         });
       },
 
       hapusItem: (idVarian: number) => {
+        const { activeUserId, cartsByUser, items } = get();
         const targetId = Number(idVarian);
+        const nextItems = items.filter((i) => Number(i.idVarian || i.idProduk) !== targetId);
         set({
-          items: get().items.filter((i) => Number(i.idVarian || i.idProduk) !== targetId),
+          items: nextItems,
+          ...(activeUserId
+            ? {
+                cartsByUser: {
+                  ...cartsByUser,
+                  [String(activeUserId)]: nextItems,
+                },
+              }
+            : {}),
         });
       },
 
       kosongkanKeranjang: () => {
-        set({ items: [] });
+        const { activeUserId, cartsByUser } = get();
+        set({
+          items: [],
+          ...(activeUserId
+            ? {
+                cartsByUser: {
+                  ...cartsByUser,
+                  [String(activeUserId)]: [],
+                },
+              }
+            : {}),
+        });
       },
 
       hitungTotal: () => {
@@ -103,12 +160,19 @@ export const useCartStore = create<CartState>()(
       },
 
       hitungJumlahItem: () => {
-        return get().items.reduce((total, item) => total + item.kuantitas, 0);
+        const { activeUserId, items } = get();
+        if (!activeUserId) return 0;
+        return items.reduce((total, item) => total + item.kuantitas, 0);
       },
     }),
     {
       name: 'roti_sahabat_cart_storage',
       storage: createJSONStorage(() => localStorage),
+      onRehydrateStorage: () => (state) => {
+        if (state && !state.activeUserId) {
+          state.setActiveUser(null);
+        }
+      },
     }
   )
 );
