@@ -196,6 +196,7 @@ export default function DaftarProdukAdminPage() {
                                 src={p.foto}
                                 alt={p.namaProduk}
                                 fill
+                                unoptimized
                                 className="object-cover"
                                 sizes="48px"
                               />

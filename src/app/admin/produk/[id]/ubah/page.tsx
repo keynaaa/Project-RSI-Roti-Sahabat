@@ -246,6 +246,7 @@ export default function UbahProdukPage() {
                     src={formValues.foto}
                     alt="Foto Produk"
                     fill
+                    unoptimized
                     className="object-cover"
                   />
                   <div className="absolute inset-0 bg-neutral/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">

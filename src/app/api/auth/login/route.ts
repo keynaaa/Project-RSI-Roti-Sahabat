@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { AuthService } from '@/server/services/AuthService';
+import { isSecureCookie, ambilIpKlien } from '@/server/http/requestMeta';
 import { tanganiGalat } from '@/server/http/tanganiGalat';
 
 const loginSchema = z.object({
@@ -19,7 +20,7 @@ const authService = new AuthService();
 export async function POST(req: NextRequest) {
   try {
     const rawBody = await req.json();
-    const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
+    const ip = ambilIpKlien(req);
 
     let hasilAuth: { token: string; user: any };
 
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest) {
     // Set cookie session (maksimal 24 jam)
     res.cookies.set('session_token', token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: isSecureCookie(req),
       sameSite: 'lax',
       path: '/',
       maxAge: 24 * 60 * 60,

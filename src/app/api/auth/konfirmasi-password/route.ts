@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { AuthService } from '@/server/services/AuthService';
 import { ambilSesi } from '@/server/http/authMiddleware';
+import { isSecureCookie, ambilIpKlien } from '@/server/http/requestMeta';
 import { tanganiGalat } from '@/server/http/tanganiGalat';
 
 const requestOtpSchema = z.object({
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
       expectedUserId = undefined;
     }
 
-    const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
+    const ip = ambilIpKlien(req);
     const hasil = await authService.kirimKodeKonfirmasiPassword(
       {
         email: parsed.email,
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
 
     res.cookies.set('pwd_otp_token', hasil.challengeToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: isSecureCookie(req),
       sameSite: 'lax',
       path: '/',
       maxAge: 15 * 60,

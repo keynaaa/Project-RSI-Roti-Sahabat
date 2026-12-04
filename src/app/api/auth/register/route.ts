@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { AuthService } from '@/server/services/AuthService';
+import { isSecureCookie, ambilIpKlien } from '@/server/http/requestMeta';
 import { tanganiGalat } from '@/server/http/tanganiGalat';
 
 const registerSchema = z.object({
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest) {
       password: rawBody.password || '',
     });
 
-    const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
+    const ip = ambilIpKlien(req);
     const { token, user } = await authService.registerCustomer(
       {
         namaLengkap: parsed.namaLengkap,
@@ -48,7 +49,7 @@ export async function POST(req: NextRequest) {
 
     res.cookies.set('session_token', token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: isSecureCookie(req),
       sameSite: 'lax',
       path: '/',
       maxAge: 24 * 60 * 60,

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { AuthService } from '@/server/services/AuthService';
 import { ambilSesi } from '@/server/http/authMiddleware';
+import { ambilIpKlien } from '@/server/http/requestMeta';
 import { tanganiGalat } from '@/server/http/tanganiGalat';
 
 const ubahPasswordSchema = z.object({
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest) {
       expectedUserId = undefined;
     }
 
-    const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
+    const ip = ambilIpKlien(req);
     await authService.verifikasiDanUbahPassword(
       {
         challengeToken,
