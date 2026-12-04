@@ -1,0 +1,105 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: roti-sahabat-db
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-RotiSahabat_SA123!}"
+      TZ: "Asia/Jakarta"
+    # Port 1433 tidak perlu diekspos ke host karena app & db-init terhubung lewat jaringan internal Docker (db:1433),
+    # sehingga aman di VPS dan tidak bentrok dengan SQL Server lokal Windows di port 1433.
+    # (Jika butuh akses SSMS dari host, buka komentar di bawah dengan port alternatif misal 11433)
+    # ports:
+    #   - "127.0.0.1:${DB_PORT:-11433}:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 25s
+
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: roti-sahabat-db-init
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-RotiSahabat_SA123!}"
+    volumes:
+      - ./db:/scripts:ro
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        set -e
+        SQLCMD="/opt/mssql-tools18/bin/sqlcmd"
+        echo "Memeriksa apakah database RotiSahabat sudah ada..."
+        DB_EXISTS=$$($$SQLCMD -S db -U sa -P "$$MSSQL_SA_PASSWORD" -C -h -1 -W -Q "SET NOCOUNT ON; SELECT CASE WHEN DB_ID(N'RotiSahabat') IS NOT NULL THEN 1 ELSE 0 END" | tr -d '[:space:]')
+        if [ "$$DB_EXISTS" = "1" ]; then
+          echo "Database RotiSahabat sudah tersedia. Melewati inisialisasi awal."
+          exit 0
+        fi
+        echo "Menjalankan 00-Setup-SQL-Server.sql..."
+        $$SQLCMD -S db -U sa -P "$$MSSQL_SA_PASSWORD" -C -I -b -i /scripts/00-Setup-SQL-Server.sql
+        echo "Menjalankan 01-Create-Database-Tables.sql..."
+        $$SQLCMD -S db -U sa -P "$$MSSQL_SA_PASSWORD" -C -I -b -i /scripts/01-Create-Database-Tables.sql
+        if [ -f /scripts/03-PRD-Updates.sql ]; then
+          echo "Menjalankan 03-PRD-Updates.sql..."
+          $$SQLCMD -S db -U sa -P "$$MSSQL_SA_PASSWORD" -C -I -b -i /scripts/03-PRD-Updates.sql
+        fi
+        if [ -f /scripts/04-Seed-Data-Lengkap.sql ]; then
+          echo "Menjalankan 04-Seed-Data-Lengkap.sql..."
+          $$SQLCMD -S db -U sa -P "$$MSSQL_SA_PASSWORD" -C -I -b -i /scripts/04-Seed-Data-Lengkap.sql
+        fi
+        echo "Inisialisasi database RotiSahabat selesai!"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_APP_URL: "${NEXT_PUBLIC_APP_URL:-http://localhost:3002}"
+    container_name: roti-sahabat-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+    ports:
+      - "${APP_PORT:-3002}:3002"
+    environment:
+      NODE_ENV: "production"
+      TZ: "Asia/Jakarta"
+      DATABASE_URL: "${DOCKER_DATABASE_URL:-sqlserver://db:1433;database=RotiSahabat;user=RotiSahabatOwner;password=GantiPassword_Owner123!;encrypt=false;trustServerCertificate=true}"
+      AUTH_SECRET: "${AUTH_SECRET:-rotisahabat_super_secret_jwt_key_2026_kebumen}"
+      NEXT_PUBLIC_APP_URL: "${NEXT_PUBLIC_APP_URL:-http://localhost:3002}"
+      TOKO_WHATSAPP: "${TOKO_WHATSAPP:-6285799402313}"
+      TOKO_INSTAGRAM: "${TOKO_INSTAGRAM:-rotisahabat.kebumen}"
+      TOKO_MAPS_URL: "${TOKO_MAPS_URL:-https://maps.app.goo.gl/contoh}"
+      DEFAULT_CABANG_ID: "${DEFAULT_CABANG_ID:-1}"
+      DEFAULT_GUDANG_ID: "${DEFAULT_GUDANG_ID:-1}"
+      SMTP_HOST: "${SMTP_HOST:-smtp.gmail.com}"
+      SMTP_PORT: "${SMTP_PORT:-465}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_PASS: "${SMTP_PASS:-}"
+      SMTP_FROM: "${SMTP_FROM:-Roti Sahabat Kebumen <email_toko@gmail.com>}"
+    volumes:
+      # Named volume menjaga izin tulis user nextjs (UID 1001) di VPS Linux tetap aman
+      - uploads_data:/app/public/uploads
+
+volumes:
+  mssql_data:
+    driver: local
+  uploads_data:
+    driver: local
