@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { PesananService } from '@/server/services/PesananService';
+import { cekPeran } from '@/server/http/authMiddleware';
 import { tanganiGalat } from '@/server/http/tanganiGalat';
 
 const buatPesananSchema = z.object({
@@ -11,6 +12,7 @@ const buatPesananSchema = z.object({
     })
   ).min(1, 'Daftar item tidak boleh kosong'),
   metode: z.enum(['AmbilDiToko', 'Kirim']),
+  metodePembayaran: z.string().max(100).optional(),
   namaPenerima: z.string().optional(),
   telepon: z.string().optional(),
   alamat: z.string().optional(),
@@ -20,8 +22,22 @@ const buatPesananSchema = z.object({
 
 const pesananService = new PesananService();
 
+export async function GET(req: NextRequest) {
+  try {
+    const sesi = cekPeran(req, ['Owner', 'Staff', 'Customer']);
+    const hasil = await pesananService.daftarPesananPengguna(sesi.id);
+    return NextResponse.json({
+      status: 'success',
+      data: hasil,
+    });
+  } catch (error) {
+    return tanganiGalat(error);
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
+    const sesi = cekPeran(req, ['Owner', 'Staff', 'Customer']);
     const rawBody = await req.json();
 
     // Normalisasi payload agar fleksibel
@@ -50,7 +66,10 @@ export async function POST(req: NextRequest) {
 
     const parsed = buatPesananSchema.parse(body);
 
-    const hasil = await pesananService.buatPesanan(parsed);
+    const hasil = await pesananService.buatPesanan({
+      ...parsed,
+      idPengguna: sesi.id,
+    });
 
     return NextResponse.json(
       {

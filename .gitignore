@@ -43,4 +43,7 @@ pnpm-debug.log*
 next-env.d.ts
 
 PRD_DOCUMENT.txt
+db/03-PRD-Updates.sql
+db/04-Seed-Data-Lengkap.sql
+public/uploads/
 scratch/

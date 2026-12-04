@@ -1,9 +1,19 @@
-import React from 'react';
+'use client';
+
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { MapPin, Phone } from 'lucide-react';
 import { Instagram } from '@/components/ui/InstagramIcon';
+import { useAuthStore } from '@/store/useAuthStore';
 
 export function Footer() {
+  const [mounted, setMounted] = useState(false);
+  const user = useAuthStore((state) => state.user);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   return (
     <footer className="bg-neutral text-white mt-20 border-t border-primary/20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -45,11 +55,13 @@ export function Footer() {
                   Menu Favorit Pilihan
                 </Link>
               </li>
-              <li>
-                <Link href="/lacak" className="hover:text-white transition-colors">
-                  Lacak Resi Pengiriman
-                </Link>
-              </li>
+              {mounted && user && (
+                <li>
+                  <Link href="/lacak" className="hover:text-white transition-colors">
+                    Lacak Resi Pengiriman
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link href="/kontak" className="hover:text-white transition-colors">
                   Lokasi & Hubungi Kami

@@ -74,7 +74,7 @@ export function AdminNavbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-tertiary-dark shadow-xs" ref={navRef}>
+    <header className="sticky top-0 z-40 bg-white border-b border-tertiary-dark shadow-sm" ref={navRef}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-18 sm:h-20">
           {/* Logo & Identitas Backoffice */}
@@ -115,7 +115,7 @@ export function AdminNavbar() {
               onClick={closeDropdown}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all ${
                 pathname === '/admin'
-                  ? 'bg-primary text-white shadow-xs'
+                  ? 'bg-primary text-white shadow-sm'
                   : 'text-neutral hover:bg-tertiary hover:text-primary'
               }`}
             >
@@ -130,7 +130,7 @@ export function AdminNavbar() {
                 onClick={() => toggleDropdown('operasional')}
                 className={`flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all ${
                   isActiveGroup(['/admin/kasir', '/admin/pesanan', '/admin/pengiriman', '/admin/transaksi'])
-                    ? 'bg-primary text-white shadow-xs'
+                    ? 'bg-primary text-white shadow-sm'
                     : openDropdown === 'operasional'
                     ? 'bg-tertiary text-primary'
                     : 'text-neutral hover:bg-tertiary hover:text-primary'
@@ -208,7 +208,7 @@ export function AdminNavbar() {
                 onClick={() => toggleDropdown('produk')}
                 className={`flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all ${
                   isActiveGroup(['/admin/produk'])
-                    ? 'bg-primary text-white shadow-xs'
+                    ? 'bg-primary text-white shadow-sm'
                     : openDropdown === 'produk'
                     ? 'bg-tertiary text-primary'
                     : 'text-neutral hover:bg-tertiary hover:text-primary'
@@ -263,7 +263,7 @@ export function AdminNavbar() {
                   onClick={() => toggleDropdown('owner')}
                   className={`flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all ${
                     isActiveGroup(['/admin/laporan', '/admin/audit-log', '/admin/profil'])
-                      ? 'bg-primary text-white shadow-xs'
+                      ? 'bg-primary text-white shadow-sm'
                       : openDropdown === 'owner'
                       ? 'bg-tertiary text-primary'
                       : 'text-neutral hover:bg-tertiary hover:text-primary'
@@ -328,7 +328,7 @@ export function AdminNavbar() {
                 onClick={closeDropdown}
                 className={`flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all ${
                   pathname === '/admin/profil'
-                    ? 'bg-primary text-white shadow-xs'
+                    ? 'bg-primary text-white shadow-sm'
                     : 'text-neutral hover:bg-tertiary hover:text-primary'
                 }`}
               >

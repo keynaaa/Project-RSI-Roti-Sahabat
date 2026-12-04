@@ -1,8 +1,9 @@
 import { prisma } from '../db';
 import { PesananRepository } from '../repositories/PesananRepository';
 import { PersediaanRepository } from '../repositories/PersediaanRepository';
-import { ValidasiError, TidakDitemukanError, StokTidakCukupError } from '../errors/AppError';
+import { ValidasiError, TidakDitemukanError, StokTidakCukupError, OtorisasiError } from '../errors/AppError';
 import { SerahTerima, KirimKurir, AmbilDiToko } from '../domain/SerahTerima';
+import { SesiPengguna } from './AuthService';
 
 export interface ItemKeranjangInput {
   idVarian: number;
@@ -52,6 +53,8 @@ export class PesananService {
   async buatPesanan(input: {
     items: ItemKeranjangInput[];
     metode: 'AmbilDiToko' | 'Kirim';
+    metodePembayaran?: string;
+    idPengguna?: number;
     namaPenerima?: string;
     telepon?: string;
     alamat?: string;
@@ -75,16 +78,30 @@ export class PesananService {
 
     serahTerima.validasi();
 
-    // Pastikan data pelanggan
+    // Pastikan data pelanggan terhubung dengan akun pengguna jika login
     let idPelanggan = 1; // Default Pelanggan Umum
-    if (input.metode === 'Kirim' && input.namaPenerima) {
+    let namaPemesan = input.namaPenerima?.trim() || '';
+    let telpPemesan = input.telepon?.trim() || '';
+
+    if (input.idPengguna) {
+      const userRec = await prisma.pengguna.findUnique({
+        where: { Id_Pengguna: input.idPengguna },
+        select: { Nama_Pengguna: true, No_Telp: true },
+      });
+      if (userRec) {
+        if (!namaPemesan) namaPemesan = userRec.Nama_Pengguna;
+        if (!telpPemesan) telpPemesan = userRec.No_Telp || '';
+      }
+    }
+
+    if (namaPemesan) {
       const pel = await prisma.pelanggan.create({
         data: {
-          Nama_Pelanggan: input.namaPenerima.trim(),
-          No_Telp: input.telepon?.trim(),
+          Nama_Pelanggan: namaPemesan,
+          No_Telp: telpPemesan || undefined,
           Jalan: input.alamat?.trim(),
           Kota: input.kota?.trim(),
-          Jenis_Pelanggan: 'Umum',
+          Jenis_Pelanggan: input.idPengguna ? 'Terdaftar' : 'Umum',
         },
       });
       idPelanggan = pel.Id_Pelanggan;
@@ -132,15 +149,22 @@ export class PesananService {
 
     const kodePesanan = `PSN-${Date.now().toString().slice(-8)}`;
     const defaultCabangId = Number(process.env.DEFAULT_CABANG_ID) || 1;
+    const catatanFinal = [
+      input.metodePembayaran ? `Pembayaran: ${input.metodePembayaran}` : '',
+      input.catatan?.trim() || '',
+    ]
+      .filter(Boolean)
+      .join(' | ');
 
     // Simpan pesanan dengan status 'Baru' (PRD 11.4: stok BELUM berkurang)
     const pesanan = await prisma.$transaction(async (tx) => {
       return this.pesananRepo.buat(tx, {
         kodePesanan,
         idPelanggan,
+        idPengguna: input.idPengguna ?? null,
         idCabang: defaultCabangId,
-        catatan: input.catatan,
-        namaPenerima: input.namaPenerima,
+        catatan: catatanFinal || undefined,
+        namaPenerima: namaPemesan || input.namaPenerima,
         alamat: input.alamat,
         kota: input.kota,
         totalPesanan,
@@ -157,10 +181,11 @@ export class PesananService {
       )
       .join('\n');
 
+    const infoPembayaran = input.metodePembayaran ? `\nMetode Pembayaran: ${input.metodePembayaran}` : '';
     const pesanWa =
       `Halo Roti Sahabat, saya ingin memesan (No. Pesanan #${pesanan.Kode_Pesanan}):\n` +
       `${barisItem}\n` +
-      `Estimasi total: Rp ${totalPesanan.toLocaleString('id-ID')}\n` +
+      `Estimasi total: Rp ${totalPesanan.toLocaleString('id-ID')}${infoPembayaran}\n` +
       `Mohon konfirmasi ketersediaan dan pembayaran. Terima kasih.`;
 
     const noWaToko = process.env.TOKO_WHATSAPP || '6285799402313';
@@ -177,10 +202,14 @@ export class PesananService {
     };
   }
 
-  async ambilRingkasan(idPesanan: number) {
+  async ambilRingkasan(idPesanan: number, sesi?: SesiPengguna) {
     const pesanan = await this.pesananRepo.ambilBerdasarkanId(idPesanan);
     if (!pesanan) {
       throw new TidakDitemukanError("ERR-ORD-02", "Pesanan tidak ditemukan");
+    }
+
+    if (sesi && sesi.peran.toLowerCase() === 'customer' && pesanan.Id_Pengguna !== sesi.id) {
+      throw new OtorisasiError("ERR-ACC-01", "Anda tidak memiliki izin untuk mengakses pesanan ini");
     }
 
     const itemsMapped = pesanan.DetailPesanan.map((d) => ({
@@ -233,5 +262,31 @@ export class PesananService {
 
   async daftarPesananMasuk(status?: string) {
     return this.pesananRepo.daftar(status);
+  }
+
+  async daftarPesananPengguna(idPengguna: number) {
+    const list = await this.pesananRepo.daftarBerdasarkanPengguna(idPengguna);
+    return list.map((p) => ({
+      idPesanan: p.Id_Pesanan,
+      kodePesanan: p.Kode_Pesanan,
+      nomorPesanan: p.Kode_Pesanan,
+      tanggalPesanan: p.Tanggal_Pesanan,
+      status: p.Status_Pesanan,
+      totalPesanan: Number(p.Total_Pesanan),
+      jenisPesanan: p.Alamat || Number(p.Biaya_Pengiriman) > 0 ? 'Kirim' : 'Ambil di toko',
+      namaPenerima: p.Nama_Penerima,
+      alamat: p.Alamat,
+      kota: p.Kota_Pengiriman,
+      catatan: p.Catatan_Pesanan,
+      nomorResi: p.Pengiriman?.[0]?.Nomor_Resi ?? null,
+      statusPengiriman: p.Pengiriman?.[0]?.Status_Pengiriman ?? null,
+      items: p.DetailPesanan.map((d) => ({
+        idVarian: d.Id_Varian,
+        namaProduk: d.VarianProduk.Produk.Nama_Produk,
+        kuantitas: d.Jumlah_Pesanan,
+        hargaSatuan: Number(d.Harga_Satuan),
+        subtotal: Number(d.Jumlah_Pesanan) * Number(d.Harga_Satuan),
+      })),
+    }));
   }
 }

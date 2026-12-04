@@ -1,24 +1,33 @@
 'use client';
 
-import React from 'react';
-import { useParams } from 'next/navigation';
+import React, { useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import useSWR from 'swr';
 import { CheckCircle2, MessageCircle, ArrowLeft, Store, Truck, Clock } from 'lucide-react';
 import { fetcher } from '@/lib/api';
+import { useAuthStore } from '@/store/useAuthStore';
 import { formatRupiah, formatTanggal } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 
 export default function PesananSuksesPage() {
   const params = useParams();
+  const router = useRouter();
   const idPesanan = params?.id;
+  const { user, hasHydrated } = useAuthStore();
+
+  useEffect(() => {
+    if (hasHydrated && !user) {
+      router.replace(`/login?redirect=${encodeURIComponent(`/pesanan/${idPesanan}`)}`);
+    }
+  }, [hasHydrated, user, router, idPesanan]);
 
   const { data: pesanan, isLoading, error } = useSWR<any>(
-    idPesanan ? `/api/pesanan/${idPesanan}` : null,
+    idPesanan && user ? `/api/pesanan/${idPesanan}` : null,
     fetcher
   );
 
-  if (isLoading) {
+  if (!hasHydrated || !user || isLoading) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-20 text-center animate-pulse space-y-4">
         <div className="w-16 h-16 bg-tertiary rounded-full mx-auto" />
@@ -31,11 +40,21 @@ export default function PesananSuksesPage() {
   if (error || !pesanan) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-4">
-        <span className="text-4xl block">ΓÜá∩╕Å</span>
-        <h2 className="text-2xl font-bold text-primary">Data Pesanan Tidak Ditemukan</h2>
-        <Link href="/katalog">
-          <Button variant="primary">Kembali ke Katalog</Button>
-        </Link>
+        <span className="text-4xl block">⚠️</span>
+        <h2 className="text-2xl font-bold text-primary">
+          {error?.status === 403 ? 'Akses Pesanan Ditolak' : 'Data Pesanan Tidak Ditemukan'}
+        </h2>
+        <p className="text-xs text-neutral-muted">
+          {error?.message || 'Pesanan tidak tersedia atau bukan milik akun Anda.'}
+        </p>
+        <div className="flex justify-center gap-3">
+          <Link href="/pesanan">
+            <Button variant="outline">Pesanan Saya</Button>
+          </Link>
+          <Link href="/katalog">
+            <Button variant="primary">Kembali ke Katalog</Button>
+          </Link>
+        </div>
       </div>
     );
   }
@@ -44,7 +63,7 @@ export default function PesananSuksesPage() {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       {/* Kartu Lavender di Tengah sesuai PRD SCR-12 */}
       <div className="p-8 sm:p-12 rounded-3xl bg-tertiary border border-tertiary-dark shadow-sm text-center space-y-6">
-        <div className="w-20 h-20 mx-auto rounded-full bg-white flex items-center justify-center text-primary shadow-xs">
+        <div className="w-20 h-20 mx-auto rounded-full bg-white flex items-center justify-center text-primary shadow-sm">
           <CheckCircle2 className="w-12 h-12 text-primary" />
         </div>
 
@@ -76,7 +95,7 @@ export default function PesananSuksesPage() {
                 <span className="text-neutral">
                   {item.namaProduk}{' '}
                   <span className="text-neutral-muted text-xs">
-                    ├ù {item.kuantitas || item.jumlah}
+                    × {item.kuantitas || item.jumlah}
                   </span>
                 </span>
                 <span className="font-bold text-neutral">
@@ -143,12 +162,19 @@ export default function PesananSuksesPage() {
             );
           })()}
 
-          <Link href="/katalog" className="block">
-            <Button variant="ghost" size="md" className="w-full text-neutral hover:text-primary">
-              <ArrowLeft className="w-4 h-4 mr-1.5" />
-              <span>Kembali Belanja di Katalog</span>
-            </Button>
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/pesanan" className="flex-1">
+              <Button variant="outline" size="md" className="w-full">
+                Lihat Riwayat Pesanan Saya
+              </Button>
+            </Link>
+            <Link href="/katalog" className="flex-1">
+              <Button variant="ghost" size="md" className="w-full text-neutral hover:text-primary">
+                <ArrowLeft className="w-4 h-4 mr-1.5" />
+                <span>Kembali Belanja</span>
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
     </div>

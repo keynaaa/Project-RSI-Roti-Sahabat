@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Package, Truck, Phone, Instagram, AlertTriangle, Calendar, MapPin } from 'lucide-react';
+import { Package, Truck, Phone, AlertTriangle, Calendar, MapPin } from 'lucide-react';
+import { Instagram } from '@/components/ui/InstagramIcon';
 import { formatTanggal } from '@/lib/utils';
 
 export interface LabelItem {

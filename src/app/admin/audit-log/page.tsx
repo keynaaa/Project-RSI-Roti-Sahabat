@@ -23,7 +23,7 @@ export default function AuditLogAdminPage() {
   if (user && !isOwnerUser) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
-        <span className="text-5xl block">≡ƒöÆ</span>
+        <span className="text-5xl block">🔒</span>
         <h2 className="text-2xl font-bold text-primary">Akses Ditolak (Owner Saja)</h2>
         <p className="text-xs text-neutral-muted">
           Jejak audit keamanan sistem hanya dapat ditinjau oleh Owner.
@@ -75,7 +75,7 @@ export default function AuditLogAdminPage() {
             placeholder="Cari aktivitas, pengguna, atau IP..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-full border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-hidden"
+            className="w-full pl-10 pr-4 py-2 rounded-full border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-none"
           />
         </div>
 
@@ -97,7 +97,7 @@ export default function AuditLogAdminPage() {
       </div>
 
       {/* Tabel Audit Log */}
-      <div className="bg-white rounded-3xl border border-tertiary-dark shadow-xs overflow-hidden">
+      <div className="bg-white rounded-3xl border border-tertiary-dark shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-tertiary border-b border-tertiary-dark text-primary uppercase tracking-wider font-bold">

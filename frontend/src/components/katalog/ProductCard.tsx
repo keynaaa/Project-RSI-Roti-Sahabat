@@ -3,10 +3,12 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { ShoppingBag, Check } from 'lucide-react';
 import { ProdukItem } from '@/types';
 import { formatRupiah } from '@/lib/utils';
 import { useCartStore } from '@/store/useCartStore';
+import { useAuthStore } from '@/store/useAuthStore';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 
@@ -16,6 +18,8 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ produk, showStockCount = false }: ProductCardProps) {
+  const router = useRouter();
+  const user = useAuthStore((state) => state.user);
   const tambahItem = useCartStore((state) => state.tambahItem);
   const [added, setAdded] = useState(false);
 
@@ -26,6 +30,15 @@ export function ProductCard({ produk, showStockCount = false }: ProductCardProps
     e.stopPropagation();
 
     if (isHabis) return;
+
+    if (!user) {
+      const target =
+        typeof window !== 'undefined'
+          ? window.location.pathname + window.location.search
+          : '/katalog';
+      router.push(`/login?redirect=${encodeURIComponent(target)}`);
+      return;
+    }
 
     const sukses = tambahItem({
       idProduk: produk.idProduk,
@@ -66,11 +79,11 @@ export function ProductCard({ produk, showStockCount = false }: ProductCardProps
 
           {/* Badge Kategori & Terjual */}
           <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 items-center max-w-[85%]">
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/90 text-primary backdrop-blur-xs shadow-xs">
+            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/90 text-primary backdrop-blur-sm shadow-sm">
               {produk.kategori || 'Roti'}
             </span>
             {produk.totalTerjual !== undefined && produk.totalTerjual > 0 && (
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500 text-white shadow-xs flex items-center gap-1">
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500 text-white shadow-sm flex items-center gap-1">
                 🔥 {produk.totalTerjual} Terjual
               </span>
             )}

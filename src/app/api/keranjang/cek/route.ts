@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { PesananService } from '@/server/services/PesananService';
+import { cekPeran } from '@/server/http/authMiddleware';
 import { tanganiGalat } from '@/server/http/tanganiGalat';
 
 const cekKeranjangSchema = z.object({
@@ -16,6 +17,7 @@ const pesananService = new PesananService();
 
 export async function POST(req: NextRequest) {
   try {
+    cekPeran(req, ['Owner', 'Staff', 'Customer']);
     const body = await req.json();
     const parsed = cekKeranjangSchema.parse(body);
 

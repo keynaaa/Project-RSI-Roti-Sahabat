@@ -89,7 +89,7 @@ export default function PengirimanAdminPage() {
             placeholder="Cari no resi / penerima..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-full border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-hidden"
+            className="w-full pl-10 pr-4 py-2 rounded-full border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-none"
           />
         </div>
 
@@ -110,7 +110,7 @@ export default function PengirimanAdminPage() {
       </div>
 
       {/* Tabel Pengiriman */}
-      <div className="bg-white rounded-3xl border border-tertiary-dark shadow-xs overflow-hidden">
+      <div className="bg-white rounded-3xl border border-tertiary-dark shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-tertiary border-b border-tertiary-dark text-primary uppercase tracking-wider font-bold">

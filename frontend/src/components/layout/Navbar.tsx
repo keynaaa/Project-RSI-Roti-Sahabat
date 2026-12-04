@@ -14,6 +14,7 @@ export function Navbar() {
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [adminDropdownOpen, setAdminDropdownOpen] = useState(false);
+  const [customerDropdownOpen, setCustomerDropdownOpen] = useState(false);
 
   const cartItemsCount = useCartStore((state) => state.hitungJumlahItem());
   const { user, clearAuth } = useAuthStore();
@@ -42,7 +43,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-tertiary-dark shadow-xs">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-tertiary-dark shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Logo Roti Sahabat */}
@@ -71,9 +72,6 @@ export function Navbar() {
             <Link href="/favorit" className={navItemClass('/favorit')}>
               Favorit
             </Link>
-            <Link href="/lacak" className={navItemClass('/lacak')}>
-              Lacak Pesanan
-            </Link>
             <Link href="/kontak" className={navItemClass('/kontak')}>
               Kontak
             </Link>
@@ -81,8 +79,8 @@ export function Navbar() {
               Tentang Kami
             </Link>
 
-            {/* Menu Pengelolaan (Jika Sudah Login) */}
-            {mounted && user && (
+            {/* Menu Pengelolaan (Khusus Owner & Staff) */}
+            {mounted && user && (user.peran === 'Owner' || user.peran === 'Staff') && (
               <div className="relative ml-2">
                 <button
                   onClick={() => setAdminDropdownOpen(!adminDropdownOpen)}
@@ -146,7 +144,14 @@ export function Navbar() {
                     >
                       🚚 Kelola Pengiriman
                     </Link>
-                    {(user.peran === 'Owner' || user.peran === 'Super Admin') && (
+                    <Link
+                      href="/lacak"
+                      className="block px-4 py-2 text-sm text-neutral hover:bg-tertiary hover:text-primary font-medium"
+                      onClick={() => setAdminDropdownOpen(false)}
+                    >
+                      🔍 Lacak Pesanan
+                    </Link>
+                    {user.peran === 'Owner' && (
                       <>
                         <div className="my-1 border-t border-tertiary-dark" />
                         <Link
@@ -169,19 +174,69 @@ export function Navbar() {
                 )}
               </div>
             )}
+            {/* Menu Pelanggan (Jika Login Sebagai Customer) */}
+            {mounted && user && user.peran === 'Customer' && (
+              <div className="relative ml-2">
+                <button
+                  onClick={() => setCustomerDropdownOpen(!customerDropdownOpen)}
+                  className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition-all ${
+                    pathname.startsWith('/pesanan') ||
+                    pathname.startsWith('/lacak') ||
+                    pathname.startsWith('/profil')
+                      ? 'bg-primary text-white shadow-sm'
+                      : 'bg-tertiary text-primary hover:bg-tertiary-dark'
+                  }`}
+                >
+                  <span>Akun &amp; Pesanan</span>
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+
+                {customerDropdownOpen && (
+                  <div
+                    className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-tertiary-dark py-2 z-50 animate-in fade-in slide-in-from-top-2"
+                    onMouseLeave={() => setCustomerDropdownOpen(false)}
+                  >
+                    <div className="px-4 py-2 border-b border-tertiary-dark text-xs text-neutral-muted">
+                      Halo, <strong className="text-primary">{user.namaLengkap || user.username}</strong>
+                    </div>
+                    <Link
+                      href="/pesanan"
+                      className="block px-4 py-2 text-sm text-neutral hover:bg-tertiary hover:text-primary font-medium"
+                      onClick={() => setCustomerDropdownOpen(false)}
+                    >
+                      🧾 Pesanan Saya
+                    </Link>
+                    <Link
+                      href="/lacak"
+                      className="block px-4 py-2 text-sm text-neutral hover:bg-tertiary hover:text-primary font-medium"
+                      onClick={() => setCustomerDropdownOpen(false)}
+                    >
+                      🚚 Lacak Pesanan
+                    </Link>
+                    <Link
+                      href="/profil"
+                      className="block px-4 py-2 text-sm text-neutral hover:bg-tertiary hover:text-primary font-medium"
+                      onClick={() => setCustomerDropdownOpen(false)}
+                    >
+                      👤 Profil &amp; Kata Sandi
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
           </nav>
 
           {/* Action Right: Cart & Login/Profile */}
           <div className="flex items-center gap-3">
             {/* Cart Button */}
             <Link
-              href="/keranjang"
+              href={mounted && user ? '/keranjang' : '/login?redirect=/keranjang'}
               className="relative p-2.5 rounded-full bg-tertiary text-primary hover:bg-tertiary-dark transition-colors flex items-center justify-center"
               aria-label="Keranjang Belanja"
             >
               <ShoppingBag className="w-5 h-5" />
-              {mounted && cartItemsCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-primary text-white text-[11px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow-xs">
+              {mounted && user && cartItemsCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-primary text-white text-[11px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow-sm">
                   {cartItemsCount > 99 ? '99+' : cartItemsCount}
                 </span>
               )}
@@ -190,9 +245,12 @@ export function Navbar() {
             {/* Auth Button */}
             {mounted && user ? (
               <div className="hidden sm:flex items-center gap-2">
-                <span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-tertiary text-primary">
-                  {user.username}
-                </span>
+                <Link
+                  href={user.peran === 'Customer' ? '/profil' : '/admin'}
+                  className="text-xs font-semibold px-3 py-1.5 rounded-full bg-tertiary text-primary hover:bg-tertiary-dark transition-colors"
+                >
+                  {user.namaLengkap || user.username}
+                </Link>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -249,13 +307,6 @@ export function Navbar() {
             Menu Pilihan
           </Link>
           <Link
-            href="/lacak"
-            className="block px-4 py-2.5 rounded-2xl text-sm font-semibold hover:bg-tertiary"
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            Lacak Pesanan
-          </Link>
-          <Link
             href="/kontak"
             className="block px-4 py-2.5 rounded-2xl text-sm font-semibold hover:bg-tertiary"
             onClick={() => setMobileMenuOpen(false)}
@@ -270,7 +321,36 @@ export function Navbar() {
             Tentang Kami
           </Link>
 
-          {mounted && user && (
+          {mounted && user && user.peran === 'Customer' && (
+            <div className="pt-3 border-t border-tertiary-dark space-y-1">
+              <div className="px-4 py-1 text-xs font-bold text-primary uppercase tracking-wider">
+                Akun &amp; Pesanan
+              </div>
+              <Link
+                href="/pesanan"
+                className="block px-4 py-2 rounded-2xl text-sm font-medium hover:bg-tertiary"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                🧾 Pesanan Saya
+              </Link>
+              <Link
+                href="/lacak"
+                className="block px-4 py-2 rounded-2xl text-sm font-medium hover:bg-tertiary"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                🚚 Lacak Pesanan
+              </Link>
+              <Link
+                href="/profil"
+                className="block px-4 py-2 rounded-2xl text-sm font-medium hover:bg-tertiary"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                👤 Profil Saya
+              </Link>
+            </div>
+          )}
+
+          {mounted && user && (user.peran === 'Owner' || user.peran === 'Staff') && (
             <div className="pt-3 border-t border-tertiary-dark space-y-1">
               <div className="px-4 py-1 text-xs font-bold text-primary uppercase tracking-wider">
                 Menu Pengelolaan ({user.peran})
@@ -317,7 +397,7 @@ export function Navbar() {
               >
                 🚚 Pengiriman
               </Link>
-              {(user.peran === 'Owner' || user.peran === 'Super Admin') && (
+              {user.peran === 'Owner' && (
                 <>
                   <Link
                     href="/admin/laporan"
@@ -346,7 +426,7 @@ export function Navbar() {
             ) : (
               <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
                 <Button variant="primary" size="md" className="w-full">
-                  Masuk Staf / Owner
+                  Masuk / Daftar Pelanggan
                 </Button>
               </Link>
             )}

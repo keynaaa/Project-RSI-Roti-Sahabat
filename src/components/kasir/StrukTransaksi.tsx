@@ -69,7 +69,7 @@ export function StrukTransaksi({
   return (
     <div
       id="struk-cetak-area"
-      className="p-5 rounded-2xl bg-[#FDFBFE] border-2 border-[#DFCCE6] text-[#3F193D] font-sans text-xs space-y-3 shadow-xs"
+      className="p-5 rounded-2xl bg-[#FDFBFE] border-2 border-[#DFCCE6] text-[#3F193D] font-sans text-xs space-y-3 shadow-sm"
     >
       {/* 1. Header Toko */}
       <div className="text-center space-y-0.5">

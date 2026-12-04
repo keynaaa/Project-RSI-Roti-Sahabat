@@ -1,3 +1,5 @@
+import { useAuthStore } from '@/store/useAuthStore';
+
 export async function fetcher<T = any>(url: string): Promise<T> {
   const headers: Record<string, string> = {
     'Accept': 'application/json',
@@ -24,6 +26,9 @@ export async function fetcher<T = any>(url: string): Promise<T> {
   }
 
   if (!res.ok) {
+    if (res.status === 401 && json?.kode === 'ERR-AUTH-03' && typeof window !== 'undefined') {
+      useAuthStore.getState().clearAuth();
+    }
     const error = new Error(json?.pesan || json?.error || `Error ${res.status}: Terjadi kesalahan`);
     (error as any).kode = json?.kode;
     (error as any).status = res.status;
@@ -69,6 +74,9 @@ export async function apiRequest<T = any>(
   }
 
   if (!res.ok) {
+    if (res.status === 401 && json?.kode === 'ERR-AUTH-03' && typeof window !== 'undefined') {
+      useAuthStore.getState().clearAuth();
+    }
     const error = new Error(json?.pesan || json?.error || 'Gagal memproses permintaan');
     (error as any).kode = json?.kode;
     (error as any).status = res.status;
