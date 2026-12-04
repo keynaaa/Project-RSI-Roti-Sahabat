@@ -201,6 +201,7 @@ export default function TambahProdukPage() {
                     src={formValues.foto}
                     alt="Pratinjau Foto"
                     fill
+                    unoptimized
                     className="object-cover"
                   />
                   <div className="absolute inset-0 bg-neutral/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">

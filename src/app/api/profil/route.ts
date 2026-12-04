@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { ambilSesi } from '@/server/http/authMiddleware';
+import { ambilIpKlien } from '@/server/http/requestMeta';
 import { PenggunaRepository } from '@/server/repositories/PenggunaRepository';
 import { AuthService } from '@/server/services/AuthService';
 import { KonflikError, TidakDitemukanError } from '@/server/errors/AppError';
@@ -61,7 +62,7 @@ export async function PUT(req: NextRequest) {
     // Jika mengubah kata sandi, wajib konfirmasi kode OTP dari email akun masing-masing
     if (parsed.passwordBaru && parsed.passwordBaru.trim().length > 0) {
       const challengeToken = req.cookies.get('pwd_otp_token')?.value || '';
-      const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
+      const ip = ambilIpKlien(req);
       await authService.verifikasiDanUbahPassword(
         {
           challengeToken,

@@ -178,6 +178,7 @@ export default function KeranjangPage() {
                     src={item.foto}
                     alt={item.namaProduk}
                     fill
+                    unoptimized
                     className="object-cover"
                     sizes="96px"
                   />
