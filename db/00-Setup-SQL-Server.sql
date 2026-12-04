@@ -1,4 +1,4 @@
-﻿/*
+/*
 FILE 00 - SETUP SQL SERVER (SSMS)
 */
 
