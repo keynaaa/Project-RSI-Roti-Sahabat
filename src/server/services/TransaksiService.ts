@@ -124,12 +124,10 @@ export class TransaksiService {
     const metodeDb = await prisma.metodePembayaran.findUnique({
       where: { Id_Metode: input.idMetodePembayaran },
     });
-
-    if (!metodeDb) {
+    const metodeKey = metodeDb?.Nama_Metode || input.idMetodePembayaran;
+    if (!metodeKey) {
       throw new TidakDitemukanError("ERR-PAY-01", `Metode pembayaran #${input.idMetodePembayaran} tidak valid atau tidak ditemukan`);
     }
-
-    const metodeKey = metodeDb.Nama_Metode;
     const metode = MetodePembayaranFactory.dari(metodeKey);
     const hasilBayar = metode.proses(penjualanDomain.total, input.uangDiterima);
 

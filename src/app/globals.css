@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    /* Skala font dasar diperbesar agar seluruh tampilan website lebih besar dan nyaman dibaca */
+    font-size: 16.5px;
+    scroll-behavior: smooth;
+  }
+
+  @media (min-width: 768px) {
+    html {
+      font-size: 17px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    html {
+      font-size: 17.5px;
+    }
+  }
+
+  body {
+    @apply bg-white text-neutral font-sans antialiased;
+    color: #2D1832;
+    line-height: 1.6;
+  }
+
+  /* Keterbacaan input dan tombol */
+  input, select, textarea, button {
+    font-family: inherit;
+  }
+}
+
+/* Banner Lavender Bersih */
+.bg-bakery-pattern {
+  background-color: #F1E5F5;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: #F1E5F5;
+}
+::-webkit-scrollbar-thumb {
+  background: #C4A4C8;
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #6B2868;
+}
+
+/* Aturan Cetak Khusus Struk Kasir & Label Pengiriman */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  /* Pastikan modal wrapper tidak memblokir atau menggelapkan print */
+  .fixed,
+  .backdrop-blur-sm {
+    position: static !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+  }
+  #struk-cetak-area,
+  #struk-cetak-area *,
+  #label-cetak-area,
+  #label-cetak-area * {
+    visibility: visible;
+  }
+  #struk-cetak-area,
+  #label-cetak-area {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 16px !important;
+    background: #FFFFFF !important;
+    border: 2px solid #DFCCE6 !important;
+    box-shadow: none !important;
+  }
+}
+

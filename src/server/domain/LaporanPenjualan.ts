@@ -19,6 +19,7 @@ export class LaporanPenjualan {
       diskon: number;
       biayaLain: number;
       tanggal: Date;
+      kasir?: string;
     }[],
     readonly rincianProduk: readonly ItemRekapProduk[] = []
   ) {}

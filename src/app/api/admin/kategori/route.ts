@@ -13,9 +13,31 @@ export async function GET(req: NextRequest) {
         Nama_Kategori: true,
         Deskripsi: true,
       },
-      orderBy: { Nama_Kategori: 'asc' },
+      orderBy: { Id_Kategori: 'asc' },
     });
-    return NextResponse.json({ status: 'success', data: daftarKategori });
+
+    // Urutan kategori persis seperti yang tertera di katalog publik
+    const urutanKatalog = ['Roti', 'Bolu', 'Kue Kering', 'Bolen', 'Lainnya'];
+
+    // Deduplikasi berdasarkan Nama_Kategori jika ada entri ganda
+    const uniqueMap = new Map<string, typeof daftarKategori[0]>();
+    for (const k of daftarKategori) {
+      const key = k.Nama_Kategori.trim();
+      if (!uniqueMap.has(key)) {
+        uniqueMap.set(key, k);
+      }
+    }
+
+    const hasil = Array.from(uniqueMap.values()).sort((a, b) => {
+      const idxA = urutanKatalog.indexOf(a.Nama_Kategori);
+      const idxB = urutanKatalog.indexOf(b.Nama_Kategori);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return a.Nama_Kategori.localeCompare(b.Nama_Kategori);
+    });
+
+    return NextResponse.json({ status: 'success', data: hasil });
   } catch (error) {
     return tanganiGalat(error);
   }

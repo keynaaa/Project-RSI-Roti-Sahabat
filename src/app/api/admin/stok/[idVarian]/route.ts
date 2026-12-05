@@ -27,17 +27,77 @@ export async function PATCH(
     const parsed = koreksiStokSchema.parse(body);
 
     const defaultCabangId = Number(process.env.DEFAULT_CABANG_ID) || 1;
+    const defaultGudangId = Number(process.env.DEFAULT_GUDANG_ID) || 1;
 
-    const persediaan = await persediaanRepo.ambilBerdasarkanVarian(idVarian);
+    let persediaan = await persediaanRepo.ambilBerdasarkanVarian(idVarian);
+    let resolvedIdVarian = idVarian;
+
     if (!persediaan) {
-      throw new TidakDitemukanError("ERR-PRD-02", "Persediaan varian tidak ditemukan");
+      // Cek apakah idVarian adalah Id_Varian valid
+      const varian = await prisma.varianProduk.findUnique({
+        where: { Id_Varian: idVarian },
+        include: { Produk: true },
+      });
+
+      if (varian) {
+        // Buat record persediaan awal jika belum ada
+        persediaan = await prisma.persediaan.create({
+          data: {
+            Id_Gudang: defaultGudangId,
+            Id_Varian: idVarian,
+            Jumlah_Stok: 0,
+            Stok_Tersedia: 0,
+            Stok_Minimum: 5,
+            Stok_Maksimal: 100,
+          },
+          include: {
+            VarianProduk: {
+              include: {
+                Produk: true,
+              },
+            },
+          },
+        });
+      } else {
+        // Cek jika yang dikirim adalah Id_Produk
+        const varianByProduk = await prisma.varianProduk.findFirst({
+          where: { Id_Produk: idVarian },
+          include: { Produk: true },
+        });
+
+        if (varianByProduk) {
+          resolvedIdVarian = varianByProduk.Id_Varian;
+          persediaan = await persediaanRepo.ambilBerdasarkanVarian(resolvedIdVarian);
+          if (!persediaan) {
+            persediaan = await prisma.persediaan.create({
+              data: {
+                Id_Gudang: defaultGudangId,
+                Id_Varian: resolvedIdVarian,
+                Jumlah_Stok: 0,
+                Stok_Tersedia: 0,
+                Stok_Minimum: 5,
+                Stok_Maksimal: 100,
+              },
+              include: {
+                VarianProduk: {
+                  include: {
+                    Produk: true,
+                  },
+                },
+              },
+            });
+          }
+        } else {
+          throw new TidakDitemukanError("ERR-PRD-02", "Persediaan varian atau produk tidak ditemukan");
+        }
+      }
     }
 
     const stokSebelum = Number(persediaan.Stok_Tersedia);
     const stokSesudah = parsed.stokBaru;
 
     await prisma.$transaction(async (tx) => {
-      await persediaanRepo.koreksi(tx, idVarian, parsed.stokBaru);
+      await persediaanRepo.koreksi(tx, resolvedIdVarian, parsed.stokBaru);
 
       await tx.riwayatStok.create({
         data: {
@@ -59,7 +119,7 @@ export async function PATCH(
         persediaan.Id_Persediaan,
         JSON.stringify({ stok: stokSebelum }),
         JSON.stringify({ stok: stokSesudah }),
-        `Koreksi stok varian #${idVarian} (${persediaan.VarianProduk?.Produk?.Nama_Produk}): ${stokSebelum} -> ${stokSesudah}`
+        `Koreksi stok varian #${resolvedIdVarian} (${persediaan.VarianProduk?.Produk?.Nama_Produk}): ${stokSebelum} -> ${stokSesudah}`
       );
     });
 
@@ -67,7 +127,7 @@ export async function PATCH(
       status: 'success',
       pesan: 'Stok berhasil disesuaikan',
       data: {
-        idVarian,
+        idVarian: resolvedIdVarian,
         stokSebelum,
         stokSesudah,
       },

@@ -70,7 +70,18 @@ export class PengirimanRepository {
       orderBy: { Id_Pengiriman: 'desc' },
       include: {
         Kurir: true,
-        Pesanan: true,
+        Pesanan: {
+          include: {
+            Pelanggan: true,
+            DetailPesanan: {
+              include: {
+                VarianProduk: {
+                  include: { Produk: true },
+                },
+              },
+            },
+          },
+        },
         DetailPengiriman: {
           include: {
             VarianProduk: {

@@ -149,7 +149,7 @@ export class PesananService {
       });
     });
 
-    // Susun template pesan WhatsApp sesuai format PRD bagian 9.A
+    // Susun template pesan WhatsApp sesuai format konfirmasi pesanan
     const barisItem = detailItems
       .map(
         (it, idx) =>
@@ -157,22 +157,13 @@ export class PesananService {
       )
       .join('\n');
 
-    const infoMetode =
-      input.metode === 'Kirim'
-        ? `Metode: Kirim ke ${input.alamat}, ${input.kota} (a.n. ${input.namaPenerima}, ${input.telepon})`
-        : 'Metode: Ambil di toko';
-
-    const infoCatatan = input.catatan ? `\nCatatan: ${input.catatan}` : '';
-
     const pesanWa =
       `Halo Roti Sahabat, saya ingin memesan (No. Pesanan #${pesanan.Kode_Pesanan}):\n` +
       `${barisItem}\n` +
-      `Estimasi total: Rp ${totalPesanan.toLocaleString('id-ID')} (belum termasuk ongkir)\n` +
-      `${infoMetode}` +
-      `${infoCatatan}\n` +
-      `Mohon konfirmasi ketersediaan, ongkir, dan pembayaran. Terima kasih.`;
+      `Estimasi total: Rp ${totalPesanan.toLocaleString('id-ID')}\n` +
+      `Mohon konfirmasi ketersediaan dan pembayaran. Terima kasih.`;
 
-    const noWaToko = process.env.TOKO_WHATSAPP || '628123456789';
+    const noWaToko = process.env.TOKO_WHATSAPP || '6285799402313';
     const waUrl = `https://wa.me/${noWaToko}?text=${encodeURIComponent(pesanWa)}`;
 
     return {
@@ -202,10 +193,21 @@ export class PesananService {
       subtotal: Number(d.Jumlah_Pesanan) * Number(d.Harga_Satuan),
     }));
 
-    const noWaToko = process.env.TOKO_WHATSAPP || '628123456789';
-    const waUrl = `https://wa.me/${noWaToko}?text=${encodeURIComponent(
-      `Halo Roti Sahabat, saya ingin konfirmasi pesanan #${pesanan.Kode_Pesanan} senilai Rp ${Number(pesanan.Total_Pesanan).toLocaleString('id-ID')}`
-    )}`;
+    const barisItem = itemsMapped
+      .map(
+        (it, idx) =>
+          `${idx + 1}. ${it.namaProduk} x${it.jumlah} = Rp ${it.subtotal.toLocaleString('id-ID')}`
+      )
+      .join('\n');
+
+    const pesanWa =
+      `Halo Roti Sahabat, saya ingin memesan (No. Pesanan #${pesanan.Kode_Pesanan}):\n` +
+      `${barisItem}\n` +
+      `Estimasi total: Rp ${Number(pesanan.Total_Pesanan).toLocaleString('id-ID')}\n` +
+      `Mohon konfirmasi ketersediaan dan pembayaran. Terima kasih.`;
+
+    const noWaToko = process.env.TOKO_WHATSAPP || '6285799402313';
+    const waUrl = `https://wa.me/${noWaToko}?text=${encodeURIComponent(pesanWa)}`;
 
     return {
       idPesanan: pesanan.Id_Pesanan,
@@ -222,6 +224,7 @@ export class PesananService {
       alamatTujuan: pesanan.Alamat,
       kotaTujuan: pesanan.Kota_Pengiriman,
       kota: pesanan.Kota_Pengiriman,
+      pesanWa,
       waUrl,
       whatsappUrl: waUrl,
       items: itemsMapped,
