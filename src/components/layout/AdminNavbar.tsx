@@ -58,7 +58,8 @@ export function AdminNavbar() {
       // ignore
     }
     clearAuth();
-    router.push('/login');
+    router.replace('/login');
+    router.refresh();
   };
 
   const isOwner = user?.peran === 'Owner' || user?.peran === 'Super Admin';

@@ -5,7 +5,10 @@ export async function fetcher<T = any>(url: string): Promise<T> {
     'Accept': 'application/json',
   };
 
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token_auth') : null;
+  const token =
+    typeof window !== 'undefined'
+      ? localStorage.getItem('token_auth') || useAuthStore.getState().token
+      : null;
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
@@ -49,7 +52,10 @@ export async function apiRequest<T = any>(
     'Content-Type': 'application/json',
   };
 
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token_auth') : null;
+  const token =
+    typeof window !== 'undefined'
+      ? localStorage.getItem('token_auth') || useAuthStore.getState().token
+      : null;
   if (token) {
     defaultHeaders['Authorization'] = `Bearer ${token}`;
   }

@@ -14,16 +14,20 @@ export function formatRupiah(amount: number): string {
   }).format(amount);
 }
 
-export function formatTanggal(dateString: string | Date): string {
+export function formatTanggal(dateString?: string | Date | null): string {
+  if (!dateString) return '-';
   const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return '-';
   return new Intl.DateTimeFormat('id-ID', {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
 }
 
-export function formatHanyaTanggal(dateString: string | Date): string {
+export function formatHanyaTanggal(dateString?: string | Date | null): string {
+  if (!dateString) return '-';
   const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return '-';
   return new Intl.DateTimeFormat('id-ID', {
     dateStyle: 'medium',
   }).format(date);

@@ -13,6 +13,12 @@ export class PesananRepository {
       where: { Id_Pesanan: id },
       include: {
         Pelanggan: true,
+        Pengguna: {
+          select: {
+            No_Telp: true,
+            Nama_Pengguna: true,
+          },
+        },
         DetailPesanan: {
           include: {
             VarianProduk: {

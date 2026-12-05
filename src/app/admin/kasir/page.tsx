@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
@@ -78,18 +78,48 @@ function KasirPOSContent() {
   // Pembayaran
   const [idMetode, setIdMetode] = useState<number>(3);
   const [nominalBayar, setNominalBayar] = useState<number | string>('');
+  const sudahSyncMetodeRef = useRef<string | null>(null);
 
-  // Sinkronkan metode pembayaran default ke Tunai begitu daftar metode dimuat
+  // Sinkronkan metode pembayaran: ikuti pilihan pelanggan pada pesanan masuk, atau default ke Tunai
   useEffect(() => {
-    if (metodeList && metodeList.length > 0) {
-      const tunai = metodeList.find((m: any) => m.Nama_Metode?.toLowerCase().includes('tunai'));
-      if (tunai) {
-        setIdMetode(Number(tunai.Id_Metode || tunai.idMetode));
-      } else {
-        setIdMetode(Number(metodeList[0].Id_Metode || metodeList[0].idMetode));
-      }
+    if (!metodeList || metodeList.length === 0) return;
+    if (idPesananParam && !pesananData) return;
+
+    const syncKey = idPesananParam ? `pesanan-${idPesananParam}` : 'manual';
+    if (sudahSyncMetodeRef.current === syncKey) return;
+
+    let metodeDipilih: any = null;
+    const targetMetode = pesananData?.metodePembayaran?.trim().toLowerCase();
+
+    if (idPesananParam && targetMetode) {
+      metodeDipilih =
+        metodeList.find((m: any) => (m.Nama_Metode || '').trim().toLowerCase() === targetMetode) ||
+        metodeList.find((m: any) => {
+          const nama = (m.Nama_Metode || '').trim().toLowerCase();
+          return nama.includes(targetMetode) || targetMetode.includes(nama);
+        });
     }
-  }, [metodeList]);
+
+    if (!metodeDipilih) {
+      metodeDipilih =
+        metodeList.find((m: any) => m.Nama_Metode?.toLowerCase().includes('tunai')) ||
+        metodeList[0];
+    }
+
+    if (metodeDipilih) {
+      setIdMetode(Number(metodeDipilih.Id_Metode || metodeDipilih.idMetode));
+      sudahSyncMetodeRef.current = syncKey;
+    }
+  }, [metodeList, pesananData, idPesananParam]);
+
+  // Sinkronkan layanan kurir default saat daftar kurir dimuat
+  useEffect(() => {
+    if (!kurirList || kurirList.length === 0) return;
+    const validIds = kurirList.map((k: any) => Number(k.idKurir ?? k.Id_Kurir));
+    if (!validIds.includes(Number(idKurir))) {
+      setIdKurir(validIds[0]);
+    }
+  }, [kurirList, idKurir]);
 
   // Status & Modal Struk
   const [loadingSimpan, setLoadingSimpan] = useState(false);
@@ -102,11 +132,12 @@ function KasirPOSContent() {
     if (pesananData && idPesananParam) {
       setSumber('Dari pesanan');
       setMetodeSerah(pesananData.jenisPesanan || 'Ambil di toko');
-      if (pesananData.jenisPesanan === 'Kirim') {
-        setNamaPenerima(pesananData.namaPenerima || '');
-        setTeleponPenerima(pesananData.teleponPenerima || '');
-        setAlamatTujuan(pesananData.alamatTujuan || '');
-        setKotaTujuan(pesananData.kotaTujuan || 'Kebumen');
+      setNamaPenerima(pesananData.namaPenerima || '');
+      setTeleponPenerima(pesananData.teleponPenerima || pesananData.telepon || '');
+      setAlamatTujuan(pesananData.alamatTujuan || '');
+      setKotaTujuan(pesananData.kotaTujuan || pesananData.kota || 'Kebumen');
+      if (Number(pesananData.biayaPengiriman) > 0) {
+        setOngkir(Number(pesananData.biayaPengiriman));
       }
 
       if (pesananData.items) {
@@ -241,7 +272,7 @@ function KasirPOSContent() {
             subtotal: Number(i.harga || 0) * Number(i.kuantitas || 1),
           })),
           namaMetode:
-            metodeList.find((m: any) => (m.Id_Metode || m.idMetode) === Number(idMetode))
+            metodeList.find((m: any) => Number(m.Id_Metode || m.idMetode) === Number(idMetode))
               ?.Nama_Metode || 'Tunai',
           jumlahBeli: kasirItems.reduce((acc, i) => acc + Number(i.kuantitas || 1), 0),
           diskonRp: potonganDiskon,
@@ -267,6 +298,12 @@ function KasirPOSContent() {
     setNilaiDiskon(0);
     setJenisDiskon('Tanpa');
     setMetodeSerah('Ambil di toko');
+    setNamaPenerima('');
+    setTeleponPenerima('');
+    setAlamatTujuan('');
+    setKotaTujuan('Kebumen');
+    setOngkir(0);
+    sudahSyncMetodeRef.current = null;
     setHasilTransaksi(null);
     setStrukModalOpen(false);
   };
@@ -499,11 +536,19 @@ function KasirPOSContent() {
                     onChange={(e) => setIdKurir(Number(e.target.value))}
                     className="w-full px-2 py-1.5 rounded-lg bg-white border border-tertiary-dark text-xs"
                   >
-                    {kurirList?.map((k: any) => (
-                      <option key={k.Id_Kurir} value={k.Id_Kurir}>
-                        {k.Nama_Kurir} (Dummy)
-                      </option>
-                    ))}
+                    {kurirList && kurirList.length > 0 ? (
+                      kurirList.map((k: any) => {
+                        const kurirId = Number(k.idKurir ?? k.Id_Kurir);
+                        const kurirNama = k.namaKurir ?? k.Nama_Kurir;
+                        return (
+                          <option key={kurirId} value={kurirId}>
+                            {kurirNama}
+                          </option>
+                        );
+                      })
+                    ) : (
+                      <option value={1}>Kurir Internal</option>
+                    )}
                   </select>
                   <input
                     type="number"
@@ -556,20 +601,23 @@ function KasirPOSContent() {
           {/* Metode Pembayaran & Uang Diterima */}
           <div className="space-y-2 pt-2 border-t border-tertiary-dark">
             <div className="grid grid-cols-3 gap-1.5">
-              {metodeList?.map((m: any) => (
-                <button
-                  key={m.Id_Metode}
-                  type="button"
-                  onClick={() => setIdMetode(m.Id_Metode)}
-                  className={`py-1.5 px-2 rounded-xl text-xs font-bold border transition-all ${
-                    idMetode === m.Id_Metode
-                      ? 'bg-primary text-white border-primary'
-                      : 'bg-tertiary text-neutral border-tertiary-dark'
-                  }`}
-                >
-                  {m.Nama_Metode}
-                </button>
-              ))}
+              {metodeList?.map((m: any) => {
+                const mId = Number(m.Id_Metode || m.idMetode);
+                return (
+                  <button
+                    key={mId}
+                    type="button"
+                    onClick={() => setIdMetode(mId)}
+                    className={`py-1.5 px-2 rounded-xl text-xs font-bold border transition-all ${
+                      Number(idMetode) === mId
+                        ? 'bg-primary text-white border-primary'
+                        : 'bg-tertiary text-neutral border-tertiary-dark'
+                    }`}
+                  >
+                    {m.Nama_Metode}
+                  </button>
+                );
+              })}
             </div>
 
             {isTunai && (
