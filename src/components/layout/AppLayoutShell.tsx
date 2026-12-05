@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { SWRConfig } from 'swr';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { AdminNavbar } from '@/components/layout/AdminNavbar';
@@ -12,16 +13,40 @@ const PROTECTED_PREFIXES = ['/admin', '/keranjang', '/pesanan', '/profil', '/lac
 export function AppLayoutShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, hasHydrated, cekValiditasSesi } = useAuthStore();
+  const { user, token, hasHydrated, cekValiditasSesi, syncFromStorage } = useAuthStore();
   const isAdminArea = pathname.startsWith('/admin');
 
-  // Cek otomatis apakah sesi melebihi 24 jam atau sudah berganti hari
+  const [swrEpoch, setSwrEpoch] = useState(0);
+  const prevAuthIdentityRef = useRef<string | null>(null);
+  const currentAuthIdentity = user ? `${user.id}:${user.peran}:${token || ''}` : 'guest';
+
+  // Reset cache SWR & remount komponen saat akun berubah (login / logout / ganti akun)
+  useEffect(() => {
+    if (!hasHydrated) return;
+    if (prevAuthIdentityRef.current === null) {
+      prevAuthIdentityRef.current = currentAuthIdentity;
+      return;
+    }
+    if (prevAuthIdentityRef.current !== currentAuthIdentity) {
+      prevAuthIdentityRef.current = currentAuthIdentity;
+      setSwrEpoch((prev) => prev + 1);
+      router.refresh();
+    }
+  }, [hasHydrated, currentAuthIdentity, router]);
+
+  // Sinkronkan sesi lintas tab dan cek otomatis kedaluwarsa 24 jam / ganti hari
   useEffect(() => {
     if (!hasHydrated) return;
 
     const periksaSesi = () => {
+      syncFromStorage();
       const masihAdaUser = Boolean(useAuthStore.getState().user);
-      if (!masihAdaUser) return;
+      if (!masihAdaUser) {
+        if (PROTECTED_PREFIXES.some((p) => pathname.startsWith(p))) {
+          router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
+        }
+        return;
+      }
       const valid = cekValiditasSesi();
       if (!valid) {
         fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
@@ -31,15 +56,27 @@ export function AppLayoutShell({ children }: { children: React.ReactNode }) {
       }
     };
 
+    const handleStorage = (e: StorageEvent) => {
+      if (
+        e.key === 'roti_sahabat_auth_session' ||
+        e.key === 'token_auth' ||
+        e.key === null
+      ) {
+        syncFromStorage();
+      }
+    };
+
     periksaSesi();
     window.addEventListener('focus', periksaSesi);
+    window.addEventListener('storage', handleStorage);
     const interval = setInterval(periksaSesi, 60 * 1000);
 
     return () => {
       window.removeEventListener('focus', periksaSesi);
+      window.removeEventListener('storage', handleStorage);
       clearInterval(interval);
     };
-  }, [hasHydrated, pathname, cekValiditasSesi, router]);
+  }, [hasHydrated, pathname, cekValiditasSesi, syncFromStorage, router]);
 
   useEffect(() => {
     if (!isAdminArea || !hasHydrated) return;
@@ -63,21 +100,25 @@ export function AppLayoutShell({ children }: { children: React.ReactNode }) {
     }
 
     return (
-      <div className="min-h-screen flex flex-col bg-neutral-light text-neutral">
-        <AdminNavbar />
-        <main className="flex-1">{children}</main>
-        <footer className="py-4 border-t border-tertiary-dark bg-white text-center text-[11px] text-neutral-muted">
-          Backoffice Toko Roti Sahabat Kebumen &copy; {new Date().getFullYear()} &bull; Akses Terbatas Pengelola
-        </footer>
-      </div>
+      <SWRConfig key={swrEpoch} value={{ provider: () => new Map() }}>
+        <div className="min-h-screen flex flex-col bg-neutral-light text-neutral">
+          <AdminNavbar />
+          <main className="flex-1">{children}</main>
+          <footer className="py-4 border-t border-tertiary-dark bg-white text-center text-[11px] text-neutral-muted">
+            Backoffice Toko Roti Sahabat Kebumen &copy; {new Date().getFullYear()} &bull; Akses Terbatas Pengelola
+          </footer>
+        </div>
+      </SWRConfig>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-neutral">
-      <Navbar />
-      <main className="flex-1">{children}</main>
-      <Footer />
-    </div>
+    <SWRConfig key={swrEpoch} value={{ provider: () => new Map() }}>
+      <div className="min-h-screen flex flex-col bg-white text-neutral">
+        <Navbar />
+        <main className="flex-1">{children}</main>
+        <Footer />
+      </div>
+    </SWRConfig>
   );
 }

@@ -30,6 +30,7 @@ interface AuthState {
   setHasHydrated: (state: boolean) => void;
   setAuth: (user: UserSession, token: string) => void;
   clearAuth: () => void;
+  syncFromStorage: () => void;
   cekValiditasSesi: () => boolean;
 }
 
@@ -81,6 +82,54 @@ export const useAuthStore = create<AuthState>()(
         }
         useCartStore.getState().setActiveUser(null);
         set({ user: null, token: null, loginAt: null, loginDate: null });
+      },
+
+      syncFromStorage: () => {
+        if (typeof window === 'undefined') return;
+        const raw = localStorage.getItem('roti_sahabat_auth_session');
+        const tokenAuth = localStorage.getItem('token_auth');
+
+        if (!raw || !tokenAuth) {
+          const cur = get();
+          if (cur.user !== null || cur.token !== null) {
+            useCartStore.getState().setActiveUser(null);
+            set({ user: null, token: null, loginAt: null, loginDate: null, hasHydrated: true });
+          }
+          return;
+        }
+
+        try {
+          const parsed = JSON.parse(raw);
+          const st = parsed?.state;
+          if (!st?.user || isSesiKedaluwarsa(st.loginAt ?? null, st.loginDate ?? null)) {
+            get().clearAuth();
+            return;
+          }
+
+          const nextUser: UserSession = {
+            ...st.user,
+            peran: normalisasiRoleClient(st.user.peran),
+          };
+          const nextToken = st.token || tokenAuth;
+          const cur = get();
+
+          if (
+            cur.user?.id !== nextUser.id ||
+            cur.user?.peran !== nextUser.peran ||
+            cur.token !== nextToken
+          ) {
+            useCartStore.getState().setActiveUser(nextUser.id);
+            set({
+              user: nextUser,
+              token: nextToken,
+              loginAt: st.loginAt ?? Date.now(),
+              loginDate: st.loginDate ?? getTanggalHariIniWib(),
+              hasHydrated: true,
+            });
+          }
+        } catch {
+          // Abaikan JSON rusak
+        }
       },
 
       cekValiditasSesi: () => {

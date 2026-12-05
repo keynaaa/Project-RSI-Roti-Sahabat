@@ -193,7 +193,7 @@ export default function UbahHargaPage() {
                     return (
                       <tr key={r.idRiwayat} className="hover:bg-tertiary/20">
                         <td className="py-3 px-6 text-neutral-muted">
-                          {formatTanggal(r.tanggalUbah)}
+                          {formatTanggal(r.tanggalUbah || r.waktu)}
                         </td>
                         <td className="py-3 px-4 text-neutral font-medium">
                           {formatRupiah(r.hargaLama)}
@@ -215,7 +215,7 @@ export default function UbahHargaPage() {
                           </span>
                         </td>
                         <td className="py-3 px-6 font-semibold text-primary">
-                          {r.namaPengubah || 'Staf Toko'}
+                          {r.namaPengubah || r.pengguna || 'Staf Toko'}
                         </td>
                       </tr>
                     );

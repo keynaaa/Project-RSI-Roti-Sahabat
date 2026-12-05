@@ -72,20 +72,22 @@ export default function LoginPage() {
   const arahkanSetelahAuth = (peranClean: 'Owner' | 'Staff' | 'Customer') => {
     if (peranClean === 'Owner' || peranClean === 'Staff') {
       if (redirectPath && redirectPath.startsWith('/admin')) {
-        router.push(redirectPath);
+        router.replace(redirectPath);
       } else if (redirectPath && !redirectPath.startsWith('/login')) {
-        router.push(redirectPath);
+        router.replace(redirectPath);
       } else {
-        router.push('/admin');
+        router.replace('/admin');
       }
+      router.refresh();
       return;
     }
 
     if (redirectPath && !redirectPath.startsWith('/admin')) {
-      router.push(redirectPath);
+      router.replace(redirectPath);
     } else {
-      router.push('/katalog');
+      router.replace('/katalog');
     }
+    router.refresh();
   };
 
   const simpanSesi = (rawUser: any, token: string) => {

@@ -3,21 +3,51 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import useSWR from 'swr';
-import { ShoppingBag, ArrowRight, MessageCircle, Clock, Search, Store, Truck } from 'lucide-react';
-import { fetcher } from '@/lib/api';
+import { ShoppingBag, ArrowRight, MessageCircle, Clock, Search, Store, Truck, Trash2, AlertCircle } from 'lucide-react';
+import { fetcher, apiRequest } from '@/lib/api';
+import { useAuthStore } from '@/store/useAuthStore';
 import { formatRupiah, formatTanggal } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
 
 export default function PesananMasukAdminPage() {
+  const { user } = useAuthStore();
+  const isOwner = user?.peran === 'Owner' || user?.peran === 'Super Admin';
+
   const [search, setSearch] = useState('');
   const [filterMetode, setFilterMetode] = useState('Semua');
   const [statusTab, setStatusTab] = useState<'Baru' | 'Semua'>('Baru');
+  const [pesananHapus, setPesananHapus] = useState<any>(null);
+  const [loadingHapus, setLoadingHapus] = useState(false);
+  const [pesanGalat, setPesanGalat] = useState('');
 
   const apiUrl = statusTab === 'Baru' ? '/api/admin/pesanan?status=Baru' : '/api/admin/pesanan?status=all';
   const { data: pesananList, isLoading, mutate } = useSWR<any[]>(apiUrl, fetcher, {
     refreshInterval: 5000,
     keepPreviousData: true,
   });
+
+  const handleKonfirmasiHapus = async () => {
+    if (!pesananHapus || !isOwner) return;
+    setLoadingHapus(true);
+    setPesanGalat('');
+
+    try {
+      const res = await apiRequest(`/api/admin/pesanan/${pesananHapus.idPesanan}`, {
+        method: 'DELETE',
+      });
+      if (res.status === 'success') {
+        setPesananHapus(null);
+        await mutate();
+      } else {
+        setPesanGalat(res.pesan || 'Gagal menghapus pesanan masuk');
+      }
+    } catch (err: any) {
+      setPesanGalat(err.message || 'Gagal menghapus pesanan masuk. Khusus Owner.');
+    } finally {
+      setLoadingHapus(false);
+    }
+  };
 
   const filtered = pesananList
     ? pesananList.filter((p: any) => {
@@ -55,6 +85,13 @@ export default function PesananMasukAdminPage() {
           </Button>
         </Link>
       </div>
+
+      {pesanGalat && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{pesanGalat}</span>
+        </div>
+      )}
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-3xl bg-white border border-tertiary-dark">
@@ -217,14 +254,29 @@ export default function PesananMasukAdminPage() {
                           </a>
                         )}
 
-                        {/* Tombol Proses ke Kasir */}
+                        {/* Tombol Proses ke Kasir & Hapus (Khusus Owner) */}
                         {p.status === 'Baru' ? (
-                          <Link href={`/admin/kasir?idPesanan=${p.idPesanan}`}>
-                            <Button variant="primary" size="sm" className="text-xs gap-1.5">
-                              <span>Proses di Kasir</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </Button>
-                          </Link>
+                          <>
+                            <Link href={`/admin/kasir?idPesanan=${p.idPesanan}`}>
+                              <Button variant="primary" size="sm" className="text-xs gap-1.5">
+                                <span>Proses di Kasir</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </Button>
+                            </Link>
+                            {isOwner && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPesanGalat('');
+                                  setPesananHapus(p);
+                                }}
+                                className="p-2 rounded-xl text-neutral hover:bg-rose-100 hover:text-rose-600 transition-colors"
+                                title="Hapus Pesanan Masuk (Owner)"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </>
                         ) : (
                           <span className="text-xs font-semibold text-neutral-muted px-2 py-1 bg-tertiary/50 rounded-xl">
                             Sudah Diproses
@@ -245,6 +297,44 @@ export default function PesananMasukAdminPage() {
           </table>
         </div>
       </div>
+
+      {/* Modal Konfirmasi Hapus Pesanan Masuk (Khusus Owner) */}
+      <Modal
+        isOpen={!!pesananHapus}
+        onClose={() => setPesananHapus(null)}
+        title="Konfirmasi Hapus Pesanan"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-neutral/80">
+            Apakah Anda yakin ingin menghapus pesanan masuk{' '}
+            <strong className="text-primary">{pesananHapus?.nomorPesanan}</strong>
+            {pesananHapus?.namaPelanggan ? ` atas nama ${pesananHapus.namaPelanggan}` : ''}?
+          </p>
+          <p className="text-xs text-neutral-muted">
+            Pesanan yang dihapus tidak dapat dikembalikan dan tidak akan muncul di daftar kasir.
+          </p>
+
+          <div className="flex gap-3 pt-2">
+            <Button
+              variant="outline"
+              size="md"
+              className="flex-1"
+              onClick={() => setPesananHapus(null)}
+            >
+              Batal
+            </Button>
+            <Button
+              variant="danger"
+              size="md"
+              className="flex-1"
+              disabled={loadingHapus}
+              onClick={handleKonfirmasiHapus}
+            >
+              {loadingHapus ? 'Menghapus...' : 'Ya, Hapus'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -311,7 +311,9 @@ export class ProdukService {
       hargaBaru: Number(r.Harga_Baru),
       selisih: Number(r.Selisih),
       waktu: r.Waktu,
+      tanggalUbah: r.Waktu,
       pengguna: r.Pengguna?.Nama_Pengguna ?? 'Sistem',
+      namaPengubah: r.Pengguna?.Nama_Pengguna ?? 'Sistem',
     }));
   }
 

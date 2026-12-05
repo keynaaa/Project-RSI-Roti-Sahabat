@@ -30,7 +30,8 @@ export function Navbar() {
       // ignore network error
     }
     clearAuth();
-    router.push('/login');
+    router.replace('/login');
+    router.refresh();
   };
 
   const navItemClass = (path: string) => {

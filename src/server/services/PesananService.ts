@@ -1,7 +1,8 @@
 import { prisma } from '../db';
 import { PesananRepository } from '../repositories/PesananRepository';
 import { PersediaanRepository } from '../repositories/PersediaanRepository';
-import { ValidasiError, TidakDitemukanError, StokTidakCukupError, OtorisasiError } from '../errors/AppError';
+import { AuditRepository } from '../repositories/AuditRepository';
+import { ValidasiError, TidakDitemukanError, StokTidakCukupError, OtorisasiError, KonflikError } from '../errors/AppError';
 import { SerahTerima, KirimKurir, AmbilDiToko } from '../domain/SerahTerima';
 import { SesiPengguna } from './AuthService';
 
@@ -13,7 +14,8 @@ export interface ItemKeranjangInput {
 export class PesananService {
   constructor(
     private readonly pesananRepo: PesananRepository = new PesananRepository(),
-    private readonly persediaanRepo: PersediaanRepository = new PersediaanRepository()
+    private readonly persediaanRepo: PersediaanRepository = new PersediaanRepository(),
+    private readonly auditRepo: AuditRepository = new AuditRepository()
   ) {}
 
   async cekKeranjang(items: ItemKeranjangInput[]) {
@@ -238,6 +240,13 @@ export class PesananService {
     const noWaToko = process.env.TOKO_WHATSAPP || '6285799402313';
     const waUrl = `https://wa.me/${noWaToko}?text=${encodeURIComponent(pesanWa)}`;
 
+    const matchPembayaran = pesanan.Catatan_Pesanan?.match(/Pembayaran:\s*([^|]+)/i);
+    const metodePembayaran = matchPembayaran?.[1]?.trim() || null;
+    const teleponPenerima = pesanan.Pelanggan?.No_Telp || pesanan.Pengguna?.No_Telp || '';
+    const namaPenerima = pesanan.Nama_Penerima || pesanan.Pelanggan?.Nama_Pelanggan || '';
+    const alamatTujuan = pesanan.Alamat || pesanan.Pelanggan?.Jalan || '';
+    const kotaTujuan = pesanan.Kota_Pengiriman || pesanan.Pelanggan?.Kota || 'Kebumen';
+
     return {
       idPesanan: pesanan.Id_Pesanan,
       kodePesanan: pesanan.Kode_Pesanan,
@@ -249,10 +258,14 @@ export class PesananService {
       totalPesanan: Number(pesanan.Total_Pesanan),
       totalEstimasi: Number(pesanan.Total_Pesanan),
       biayaPengiriman: Number(pesanan.Biaya_Pengiriman),
-      namaPenerima: pesanan.Nama_Penerima,
-      alamatTujuan: pesanan.Alamat,
-      kotaTujuan: pesanan.Kota_Pengiriman,
-      kota: pesanan.Kota_Pengiriman,
+      namaPenerima,
+      teleponPenerima,
+      telepon: teleponPenerima,
+      alamatTujuan,
+      kotaTujuan,
+      kota: kotaTujuan,
+      catatan: pesanan.Catatan_Pesanan ?? null,
+      metodePembayaran,
       pesanWa,
       waUrl,
       whatsappUrl: waUrl,
@@ -262,6 +275,71 @@ export class PesananService {
 
   async daftarPesananMasuk(status?: string) {
     return this.pesananRepo.daftar(status);
+  }
+
+  async hapusPesananMasuk(idPesanan: number, pengguna: SesiPengguna) {
+    const peranLower = (pengguna.peran || '').toLowerCase();
+    if (!peranLower.includes('owner') && !peranLower.includes('super admin')) {
+      throw new OtorisasiError("ERR-ACC-01", "Hanya Owner yang berhak menghapus pesanan masuk");
+    }
+
+    if (!Number.isInteger(idPesanan) || idPesanan <= 0) {
+      throw new ValidasiError("ERR-ORD-02", "ID pesanan tidak valid");
+    }
+
+    const pesanan = await prisma.pesanan.findUnique({
+      where: { Id_Pesanan: idPesanan },
+      include: {
+        Penjualan: { select: { Id_Penjualan: true }, take: 1 },
+        Pengiriman: { select: { Id_Pengiriman: true }, take: 1 },
+      },
+    });
+
+    if (!pesanan) {
+      throw new TidakDitemukanError("ERR-ORD-02", "Pesanan tidak ditemukan");
+    }
+
+    if (
+      pesanan.Status_Pesanan !== 'Baru' ||
+      pesanan.Penjualan.length > 0 ||
+      pesanan.Pengiriman.length > 0
+    ) {
+      throw new KonflikError(
+        "ERR-ORD-04",
+        "Pesanan yang sudah diproses menjadi transaksi atau pengiriman tidak dapat dihapus"
+      );
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.detailPesanan.deleteMany({
+        where: { Id_Pesanan: idPesanan },
+      });
+
+      await tx.pesanan.delete({
+        where: { Id_Pesanan: idPesanan },
+      });
+
+      await this.auditRepo.catat(
+        tx,
+        'ORDER_DELETED',
+        pengguna.id,
+        'PESANAN',
+        idPesanan,
+        JSON.stringify({
+          kodePesanan: pesanan.Kode_Pesanan,
+          status: pesanan.Status_Pesanan,
+          totalPesanan: Number(pesanan.Total_Pesanan),
+        }),
+        undefined,
+        `Pesanan masuk #${pesanan.Kode_Pesanan} dihapus oleh Owner (${pengguna.username})`
+      );
+    });
+
+    return {
+      idPesanan,
+      kodePesanan: pesanan.Kode_Pesanan,
+      message: `Pesanan ${pesanan.Kode_Pesanan} berhasil dihapus`,
+    };
   }
 
   async daftarPesananPengguna(idPengguna: number) {
