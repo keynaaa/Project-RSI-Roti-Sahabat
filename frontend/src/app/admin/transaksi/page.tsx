@@ -107,7 +107,7 @@ export default function RiwayatTransaksiAdminPage() {
       )}
 
       {/* Filter Tanggal & Pencarian Sesuai PRD SCR-14 */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 p-4 rounded-3xl bg-white border border-tertiary-dark shadow-xs">
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 p-4 rounded-3xl bg-white border border-tertiary-dark shadow-sm">
         <div className="relative w-full lg:w-80">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-muted" />
           <input
@@ -115,7 +115,7 @@ export default function RiwayatTransaksiAdminPage() {
             placeholder="Cari kode transaksi / kasir..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-full border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-hidden"
+            className="w-full pl-10 pr-4 py-2 rounded-full border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-none"
           />
         </div>
 
@@ -127,7 +127,7 @@ export default function RiwayatTransaksiAdminPage() {
               onClick={() => setFilterTanggal('')}
               className={`px-3 py-1.5 rounded-full font-bold transition-all ${
                 !filterTanggal
-                  ? 'bg-primary text-white shadow-xs'
+                  ? 'bg-primary text-white shadow-sm'
                   : 'text-neutral hover:text-primary'
               }`}
             >
@@ -138,7 +138,7 @@ export default function RiwayatTransaksiAdminPage() {
               onClick={() => setFilterTanggal(todayStr)}
               className={`px-3 py-1.5 rounded-full font-bold transition-all ${
                 filterTanggal === todayStr
-                  ? 'bg-primary text-white shadow-xs'
+                  ? 'bg-primary text-white shadow-sm'
                   : 'text-neutral hover:text-primary'
               }`}
             >
@@ -152,7 +152,7 @@ export default function RiwayatTransaksiAdminPage() {
               type="date"
               value={filterTanggal}
               onChange={(e) => setFilterTanggal(e.target.value)}
-              className="px-3 py-1.5 rounded-full border border-tertiary-dark text-xs bg-white focus:outline-hidden focus:ring-1 focus:ring-primary"
+              className="px-3 py-1.5 rounded-full border border-tertiary-dark text-xs bg-white focus:outline-none focus:ring-1 focus:ring-primary"
             />
             {filterTanggal && (
               <button
@@ -181,7 +181,7 @@ export default function RiwayatTransaksiAdminPage() {
       </div>
 
       {/* Tabel Transaksi */}
-      <div className="bg-white rounded-3xl border border-tertiary-dark shadow-xs overflow-hidden">
+      <div className="bg-white rounded-3xl border border-tertiary-dark shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-tertiary border-b border-tertiary-dark text-primary uppercase tracking-wider font-bold">
@@ -359,7 +359,7 @@ export default function RiwayatTransaksiAdminPage() {
               placeholder="Contoh: Pembeli salah memilih varian, nota dibatalkan..."
               value={alasanBatal}
               onChange={(e) => setAlasanBatal(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-hidden"
+              className="w-full px-3 py-2 rounded-xl border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-none"
             />
           </div>
 

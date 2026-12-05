@@ -1,4 +1,4 @@
-﻿/*
+/*
 FILE 02 - QUERY POIN F
 1. Super Admin (Owner)
 2. Admin Operasional

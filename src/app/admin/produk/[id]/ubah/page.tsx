@@ -246,6 +246,7 @@ export default function UbahProdukPage() {
                     src={formValues.foto}
                     alt="Foto Produk"
                     fill
+                    unoptimized
                     className="object-cover"
                   />
                   <div className="absolute inset-0 bg-neutral/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -321,7 +322,7 @@ export default function UbahProdukPage() {
               <input
                 type="text"
                 {...register('namaProduk')}
-                className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-hidden"
+                className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-none"
               />
               {errors.namaProduk && (
                 <span className="text-xs text-rose-600 mt-1 block">
@@ -337,7 +338,7 @@ export default function UbahProdukPage() {
                 </label>
                 <select
                   {...register('idKategori')}
-                  className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-hidden bg-white"
+                  className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-none bg-white"
                 >
                   {daftarKategori?.map((k: any) => (
                     <option key={k.Id_Kategori} value={k.Id_Kategori}>
@@ -355,7 +356,7 @@ export default function UbahProdukPage() {
                   type="number"
                   min="0"
                   {...register('stokFisik')}
-                  className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm font-bold focus:ring-1 focus:ring-primary focus:outline-hidden"
+                  className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm font-bold focus:ring-1 focus:ring-primary focus:outline-none"
                 />
                 {errors.stokFisik && (
                   <span className="text-xs text-rose-600 mt-1 block">
@@ -373,7 +374,7 @@ export default function UbahProdukPage() {
               <textarea
                 rows={4}
                 {...register('deskripsi')}
-                className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-hidden"
+                className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-none"
               />
               {errors.deskripsi && (
                 <span className="text-xs text-rose-600 mt-1 block">

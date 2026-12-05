@@ -177,9 +177,9 @@ export function LabelPengiriman({
         <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
         <div className="text-[11px] leading-tight">
           <strong className="font-bold uppercase tracking-wide text-amber-800 block">
-            ΓÜá∩╕Å MAKANAN FRESH ΓÇó MUDAH HANCUR
+            ⚠️ MAKANAN FRESH • MUDAH HANCUR
           </strong>
-          <span>JANGAN DIBANTING / JANGAN DIBALIK ΓÇó HINDARI PANAS TERIK</span>
+          <span>JANGAN DIBANTING / JANGAN DIBALIK • HINDARI PANAS TERIK</span>
         </div>
       </div>
 

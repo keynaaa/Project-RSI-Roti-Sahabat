@@ -1,54 +1,111 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { UserSession } from '@/types';
+import { useCartStore } from './useCartStore';
+
+const DURASI_SESI_MS = 24 * 60 * 60 * 1000;
+
+function getTanggalHariIniWib(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+function isSesiKedaluwarsa(loginAt: number | null, loginDate: string | null): boolean {
+  if (!loginAt || !loginDate) return true;
+  if (Date.now() - loginAt > DURASI_SESI_MS) return true;
+  if (loginDate !== getTanggalHariIniWib()) return true;
+  return false;
+}
 
 interface AuthState {
   user: UserSession | null;
   token: string | null;
+  loginAt: number | null;
+  loginDate: string | null;
   hasHydrated: boolean;
   setHasHydrated: (state: boolean) => void;
   setAuth: (user: UserSession, token: string) => void;
   clearAuth: () => void;
+  cekValiditasSesi: () => boolean;
+}
+
+function normalisasiRoleClient(rawPeran?: string): 'Owner' | 'Staff' | 'Customer' {
+  const lower = (rawPeran || '').toLowerCase();
+  if (lower.includes('super') || lower.includes('owner')) return 'Owner';
+  if (lower.includes('customer') || lower.includes('pelanggan')) return 'Customer';
+  return 'Staff';
 }
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       token: null,
+      loginAt: null,
+      loginDate: null,
       hasHydrated: false,
 
       setHasHydrated: (hasHydrated: boolean) => set({ hasHydrated }),
 
       setAuth: (user, token) => {
-        // Normalisasi peran: jika mengandung 'super' atau 'owner' -> 'Owner'
-        const roleClean =
-          user.peran?.toLowerCase().includes('super') || user.peran?.toLowerCase().includes('owner')
-            ? 'Owner'
-            : 'Staff';
+        const roleClean = normalisasiRoleClient(user.peran);
 
         const normalizedUser: UserSession = {
           ...user,
           peran: roleClean,
         };
 
+        const now = Date.now();
+        const today = getTanggalHariIniWib();
+
         if (typeof window !== 'undefined') {
           localStorage.setItem('token_auth', token);
         }
-        set({ user: normalizedUser, token, hasHydrated: true });
+        useCartStore.getState().setActiveUser(normalizedUser.id);
+        set({
+          user: normalizedUser,
+          token,
+          loginAt: now,
+          loginDate: today,
+          hasHydrated: true,
+        });
       },
 
       clearAuth: () => {
         if (typeof window !== 'undefined') {
           localStorage.removeItem('token_auth');
         }
-        set({ user: null, token: null });
+        useCartStore.getState().setActiveUser(null);
+        set({ user: null, token: null, loginAt: null, loginDate: null });
+      },
+
+      cekValiditasSesi: () => {
+        const { user, loginAt, loginDate, clearAuth } = get();
+        if (!user) return false;
+        if (isSesiKedaluwarsa(loginAt, loginDate)) {
+          clearAuth();
+          return false;
+        }
+        return true;
       },
     }),
     {
       name: 'roti_sahabat_auth_session',
       storage: createJSONStorage(() => localStorage),
       onRehydrateStorage: () => (state) => {
+        if (state?.user) {
+          if (isSesiKedaluwarsa(state.loginAt, state.loginDate)) {
+            state.clearAuth();
+          } else {
+            useCartStore.getState().setActiveUser(state.user.id);
+          }
+        } else {
+          useCartStore.getState().setActiveUser(null);
+        }
         state?.setHasHydrated(true);
       },
     }

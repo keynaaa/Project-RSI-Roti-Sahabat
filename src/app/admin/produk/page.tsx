@@ -142,7 +142,7 @@ export default function DaftarProdukAdminPage() {
             placeholder="Cari nama produk..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-full border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-hidden"
+            className="w-full pl-10 pr-4 py-2 rounded-full border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-none"
           />
         </div>
 
@@ -164,7 +164,7 @@ export default function DaftarProdukAdminPage() {
       </div>
 
       {/* Tabel Produk sesuai PRD SCR-11 */}
-      <div className="bg-white rounded-3xl border border-tertiary-dark shadow-xs overflow-hidden">
+      <div className="bg-white rounded-3xl border border-tertiary-dark shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-tertiary border-b border-tertiary-dark text-primary uppercase tracking-wider font-bold">
@@ -196,12 +196,13 @@ export default function DaftarProdukAdminPage() {
                                 src={p.foto}
                                 alt={p.namaProduk}
                                 fill
+                                unoptimized
                                 className="object-cover"
                                 sizes="48px"
                               />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center text-xl">
-                                ≡ƒì₧
+                                🍞
                               </div>
                             )}
                           </div>
@@ -237,11 +238,11 @@ export default function DaftarProdukAdminPage() {
                             setPesanStokError('');
                             setPesanStokSukses('');
                           }}
-                          className="inline-flex items-center gap-1.5 group cursor-pointer focus:outline-hidden"
+                          className="inline-flex items-center gap-1.5 group cursor-pointer focus:outline-none"
                           title="Klik untuk Tambah / Sesuaikan Stok"
                         >
                           <span
-                            className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all group-hover:scale-105 flex items-center gap-1 shadow-2xs ${
+                            className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all group-hover:scale-105 flex items-center gap-1 shadow-sm ${
                               isMenipis
                                 ? 'bg-rose-100 text-rose-700 border border-rose-300 group-hover:bg-rose-200'
                                 : 'bg-emerald-100 text-emerald-700 border border-emerald-300 group-hover:bg-emerald-200'
@@ -382,7 +383,7 @@ export default function DaftarProdukAdminPage() {
               onClick={() => { setModeStok('tambah'); setInputJumlahStok(''); }}
               className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
                 modeStok === 'tambah'
-                  ? 'bg-primary text-white border-primary shadow-xs'
+                  ? 'bg-primary text-white border-primary shadow-sm'
                   : 'bg-tertiary text-neutral border-tertiary-dark'
               }`}
             >
@@ -393,7 +394,7 @@ export default function DaftarProdukAdminPage() {
               onClick={() => { setModeStok('atur'); setInputJumlahStok(produkStok?.stok ?? 0); }}
               className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
                 modeStok === 'atur'
-                  ? 'bg-primary text-white border-primary shadow-xs'
+                  ? 'bg-primary text-white border-primary shadow-sm'
                   : 'bg-tertiary text-neutral border-tertiary-dark'
               }`}
             >
@@ -411,7 +412,7 @@ export default function DaftarProdukAdminPage() {
               placeholder={modeStok === 'tambah' ? 'Contoh: 10' : 'Contoh: 30'}
               value={inputJumlahStok}
               onChange={(e) => setInputJumlahStok(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm font-bold focus:ring-1 focus:ring-primary focus:outline-hidden"
+              className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm font-bold focus:ring-1 focus:ring-primary focus:outline-none"
             />
             {modeStok === 'tambah' && inputJumlahStok && Number(inputJumlahStok) > 0 && (
               <p className="text-[11px] text-emerald-600 font-semibold mt-1">
@@ -429,7 +430,7 @@ export default function DaftarProdukAdminPage() {
               placeholder="Contoh: Produksi pagi, restock harian, atau koreksi fisik"
               value={keteranganStok}
               onChange={(e) => setKeteranganStok(e.target.value)}
-              className="w-full px-4 py-2 rounded-xl border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-hidden"
+              className="w-full px-4 py-2 rounded-xl border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-none"
             />
           </div>
 

@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { MapPin, MessageCircle, Instagram, Clock, ExternalLink } from 'lucide-react';
+import { MapPin, MessageCircle, Clock, ExternalLink } from 'lucide-react';
+import { Instagram } from '@/components/ui/InstagramIcon';
 import { Button } from '@/components/ui/Button';
 
 export default function KontakPage() {
@@ -23,7 +24,7 @@ export default function KontakPage() {
         {/* Panel Lokasi Besar sesuai Mockup & PRD SCR-08 */}
         <div className="p-8 sm:p-10 rounded-3xl bg-tertiary border border-tertiary-dark space-y-6">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-white text-primary flex items-center justify-center shadow-xs">
+            <div className="w-12 h-12 rounded-2xl bg-white text-primary flex items-center justify-center shadow-sm">
               <MapPin className="w-6 h-6" />
             </div>
             <div>
@@ -45,7 +46,7 @@ export default function KontakPage() {
           </div>
 
           {/* Dummy Map Visual Container */}
-          <div className="aspect-16/9 rounded-2xl bg-white border border-tertiary-dark overflow-hidden flex flex-col items-center justify-center text-center p-6 space-y-3">
+          <div className="aspect-video rounded-2xl bg-white border border-tertiary-dark overflow-hidden flex flex-col items-center justify-center text-center p-6 space-y-3">
             <span className="text-4xl">🗺️</span>
             <div>
               <p className="font-bold text-sm text-neutral">Peta Gerai Roti Sahabat</p>
@@ -71,7 +72,7 @@ export default function KontakPage() {
           {/* Kapsul WhatsApp */}
           <div className="p-8 rounded-3xl bg-tertiary border border-tertiary-dark space-y-4 hover:shadow-md transition-shadow">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-[#25D366] text-white flex items-center justify-center shadow-xs">
+              <div className="w-14 h-14 rounded-2xl bg-[#25D366] text-white flex items-center justify-center shadow-sm">
                 <MessageCircle className="w-8 h-8" />
               </div>
               <div>
@@ -97,7 +98,7 @@ export default function KontakPage() {
           {/* Kapsul Instagram */}
           <div className="p-8 rounded-3xl bg-tertiary border border-tertiary-dark space-y-4 hover:shadow-md transition-shadow">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white flex items-center justify-center shadow-xs">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white flex items-center justify-center shadow-sm">
                 <Instagram className="w-8 h-8" />
               </div>
               <div>

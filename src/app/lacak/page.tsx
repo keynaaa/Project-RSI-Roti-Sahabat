@@ -1,15 +1,61 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Search, Truck, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
+import { useAuthStore } from '@/store/useAuthStore';
 import { Button } from '@/components/ui/Button';
 
 export default function LacakPage() {
+  const router = useRouter();
+  const { user, hasHydrated } = useAuthStore();
+
   const [resi, setResi] = useState('');
   const [hasil, setHasil] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [errorPesan, setErrorPesan] = useState('');
+
+  useEffect(() => {
+    if (hasHydrated && !user) {
+      const target =
+        typeof window !== 'undefined'
+          ? window.location.pathname + window.location.search
+          : '/lacak';
+      router.replace(`/login?redirect=${encodeURIComponent(target)}`);
+    }
+  }, [hasHydrated, user, router]);
+
+  useEffect(() => {
+    if (!hasHydrated || !user) return;
+    const params = new URLSearchParams(window.location.search);
+    const resiParam = params.get('resi');
+    if (resiParam && resiParam.trim()) {
+      const clean = resiParam.trim();
+      setResi(clean);
+      setLoading(true);
+      apiRequest(`/api/lacak?resi=${encodeURIComponent(clean)}`)
+        .then((res) => {
+          if (res.status === 'success' && res.data) setHasil(res.data);
+          else setErrorPesan(res.pesan || 'Nomor resi tidak ditemukan');
+        })
+        .catch((err: any) => {
+          setErrorPesan(err.message || 'Nomor resi tidak ditemukan atau belum terdaftar.');
+        })
+        .finally(() => setLoading(false));
+    }
+  }, [hasHydrated, user]);
+
+  if (!hasHydrated || !user) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
+        <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+        <span className="text-xs font-bold text-neutral-muted">
+          Memeriksa sesi login...
+        </span>
+      </div>
+    );
+  }
 
   const handleLacak = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,7 +86,7 @@ export default function LacakPage() {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Kartu Lavender di Tengah sesuai PRD SCR-16 */}
       <div className="p-8 sm:p-10 rounded-3xl bg-tertiary border border-tertiary-dark text-center space-y-4">
-        <div className="w-16 h-16 rounded-2xl bg-white text-primary mx-auto flex items-center justify-center shadow-xs">
+        <div className="w-16 h-16 rounded-2xl bg-white text-primary mx-auto flex items-center justify-center shadow-sm">
           <Truck className="w-8 h-8" />
         </div>
         <h1 className="text-3xl font-black italic text-primary">Lacak Pengiriman Pesanan</h1>
@@ -55,7 +101,7 @@ export default function LacakPage() {
             placeholder="Contoh: RESI-202611-001"
             value={resi}
             onChange={(e) => setResi(e.target.value)}
-            className="flex-1 px-4 py-3 rounded-full bg-white border border-tertiary-dark text-sm focus:outline-hidden focus:ring-2 focus:ring-primary shadow-2xs uppercase tracking-wider font-semibold"
+            className="flex-1 px-4 py-3 rounded-full bg-white border border-tertiary-dark text-sm focus:outline-none focus:ring-2 focus:ring-primary shadow-sm uppercase tracking-wider font-semibold"
           />
           <Button variant="primary" size="md" disabled={loading} className="px-6 shrink-0">
             {loading ? 'Mencari...' : 'Lacak Resi'}

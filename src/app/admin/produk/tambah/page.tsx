@@ -201,6 +201,7 @@ export default function TambahProdukPage() {
                     src={formValues.foto}
                     alt="Pratinjau Foto"
                     fill
+                    unoptimized
                     className="object-cover"
                   />
                   <div className="absolute inset-0 bg-neutral/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -279,7 +280,7 @@ export default function TambahProdukPage() {
                 type="text"
                 placeholder="Contoh: Bolu Gulung Keju Spesial"
                 {...register('namaProduk')}
-                className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-hidden"
+                className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-none"
               />
               {errors.namaProduk && (
                 <span className="text-xs text-rose-600 mt-1 block">
@@ -295,7 +296,7 @@ export default function TambahProdukPage() {
                 </label>
                 <select
                   {...register('idKategori')}
-                  className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-hidden bg-white"
+                  className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-none bg-white"
                 >
                   {daftarKategori?.map((k: any) => (
                     <option key={k.Id_Kategori} value={k.Id_Kategori}>
@@ -312,7 +313,7 @@ export default function TambahProdukPage() {
                 <input
                   type="number"
                   {...register('harga')}
-                  className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-hidden"
+                  className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-none"
                 />
                 {errors.harga && (
                   <span className="text-xs text-rose-600 mt-1 block">
@@ -329,7 +330,7 @@ export default function TambahProdukPage() {
               <input
                 type="number"
                 {...register('stokAwal')}
-                className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-hidden"
+                className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-none"
               />
               {errors.stokAwal && (
                 <span className="text-xs text-rose-600 mt-1 block">
@@ -347,7 +348,7 @@ export default function TambahProdukPage() {
                 rows={3}
                 placeholder="Rasa, tekstur, bahan utama..."
                 {...register('deskripsi')}
-                className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-hidden"
+                className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm focus:ring-1 focus:ring-primary focus:outline-none"
               />
               {errors.deskripsi && (
                 <span className="text-xs text-rose-600 mt-1 block">
@@ -404,7 +405,7 @@ export default function TambahProdukPage() {
                   className="object-cover"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-5xl">≡ƒì₧</div>
+                <div className="w-full h-full flex items-center justify-center text-5xl">🍞</div>
               )}
               <div className="absolute top-3 left-3">
                 <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white text-primary">

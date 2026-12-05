@@ -26,7 +26,9 @@ export interface UserSession {
   id: number;
   username: string;
   namaLengkap: string;
-  peran: 'Owner' | 'Staff' | string;
+  email?: string;
+  noTelp?: string | null;
+  peran: 'Owner' | 'Staff' | 'Customer' | string;
 }
 
 export interface PesananResponse {

@@ -1,22 +1,53 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { AuthService } from '@/server/services/AuthService';
+import { isSecureCookie, ambilIpKlien } from '@/server/http/requestMeta';
 import { tanganiGalat } from '@/server/http/tanganiGalat';
 
 const loginSchema = z.object({
-  username: z.string().min(3).max(50),
+  username: z.string().min(3).max(100),
   password: z.string().min(6),
+});
+
+const customerLoginSchema = z.object({
+  noTelp: z.string().min(8, 'Nomor telepon minimal 8 digit').max(20),
+  email: z.string().email('Format email tidak valid').max(100),
+  password: z.string().min(6, 'Kata sandi minimal 6 karakter'),
 });
 
 const authService = new AuthService();
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const parsed = loginSchema.parse(body);
+    const rawBody = await req.json();
+    const ip = ambilIpKlien(req);
 
-    const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
-    const { token, user } = await authService.login(parsed.username, parsed.password, ip);
+    let hasilAuth: { token: string; user: any };
+
+    if (rawBody.noTelp !== undefined || rawBody.telepon !== undefined) {
+      const parsedCustomer = customerLoginSchema.parse({
+        noTelp: String(rawBody.noTelp || rawBody.telepon || '').trim(),
+        email: String(rawBody.email || '').trim(),
+        password: String(rawBody.password || ''),
+      });
+      hasilAuth = await authService.loginCustomer(
+        {
+          noTelp: parsedCustomer.noTelp,
+          email: parsedCustomer.email,
+          passwordPlain: parsedCustomer.password,
+        },
+        ip
+      );
+    } else {
+      const normalized = {
+        username: String(rawBody.username || rawBody.email || rawBody.identifier || '').trim(),
+        password: String(rawBody.password || ''),
+      };
+      const parsed = loginSchema.parse(normalized);
+      hasilAuth = await authService.login(parsed.username, parsed.password, ip);
+    }
+
+    const { token, user } = hasilAuth;
 
     const res = NextResponse.json({
       status: 'success',
@@ -28,13 +59,13 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Set cookie session (30 days)
+    // Set cookie session (maksimal 24 jam)
     res.cookies.set('session_token', token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: isSecureCookie(req),
       sameSite: 'lax',
       path: '/',
-      maxAge: 30 * 24 * 60 * 60,
+      maxAge: 24 * 60 * 60,
     });
 
     return res;

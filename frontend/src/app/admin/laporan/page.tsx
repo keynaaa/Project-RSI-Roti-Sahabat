@@ -78,7 +78,7 @@ export default function LaporanPenjualanPage() {
       )}
 
       {/* Baris Filter Rentang Tanggal Sesuai PRD SCR-10 */}
-      <div className="p-6 rounded-3xl bg-white border border-tertiary-dark shadow-xs space-y-4">
+      <div className="p-6 rounded-3xl bg-white border border-tertiary-dark shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           {/* Pilihan Cepat Segmented */}
           <div className="flex flex-wrap items-center gap-1.5 bg-tertiary/60 p-1 rounded-full border border-tertiary-dark text-xs">
@@ -98,7 +98,7 @@ export default function LaporanPenjualanPage() {
                 }}
                 className={`px-3.5 py-1.5 rounded-full font-bold transition-all ${
                   periodeCepat === p.id && !tanggalAwal
-                    ? 'bg-primary text-white shadow-xs'
+                    ? 'bg-primary text-white shadow-sm'
                     : 'text-neutral hover:text-primary'
                 }`}
               >
@@ -114,7 +114,7 @@ export default function LaporanPenjualanPage() {
               type="date"
               value={tanggalAwal}
               onChange={(e) => setTanggalAwal(e.target.value)}
-              className="px-3 py-1.5 rounded-full border border-tertiary-dark bg-white focus:outline-hidden focus:ring-1 focus:ring-primary"
+              className="px-3 py-1.5 rounded-full border border-tertiary-dark bg-white focus:outline-none focus:ring-1 focus:ring-primary"
             />
             <span className="text-neutral-muted">s/d</span>
             <input
@@ -122,7 +122,7 @@ export default function LaporanPenjualanPage() {
               value={tanggalAkhir}
               onChange={(e) => setTanggalAkhir(e.target.value)}
               placeholder="Sama (1 hari)"
-              className="px-3 py-1.5 rounded-full border border-tertiary-dark bg-white focus:outline-hidden focus:ring-1 focus:ring-primary"
+              className="px-3 py-1.5 rounded-full border border-tertiary-dark bg-white focus:outline-none focus:ring-1 focus:ring-primary"
             />
             {tanggalAwal && (
               <button
@@ -194,7 +194,7 @@ export default function LaporanPenjualanPage() {
           </div>
         </div>
 
-        <div className="p-8 rounded-3xl bg-white border border-tertiary-dark shadow-xs flex items-center justify-between">
+        <div className="p-8 rounded-3xl bg-white border border-tertiary-dark shadow-sm flex items-center justify-between">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-neutral-muted">
               Jumlah Transaksi
@@ -212,7 +212,7 @@ export default function LaporanPenjualanPage() {
 
       {/* Grafik Batang Recharts (Opsional PRD Bagian 10) */}
       {chartData.length > 0 && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-tertiary-dark shadow-xs space-y-4">
+        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-tertiary-dark shadow-sm space-y-4">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-primary" />
             <h3 className="font-black italic text-lg text-primary">
@@ -251,7 +251,7 @@ export default function LaporanPenjualanPage() {
           Rincian Penjualan per Produk
         </h3>
 
-        <div className="bg-white rounded-3xl border border-tertiary-dark shadow-xs overflow-hidden">
+        <div className="bg-white rounded-3xl border border-tertiary-dark shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-tertiary border-b border-tertiary-dark text-primary uppercase tracking-wider font-bold">
@@ -308,7 +308,7 @@ export default function LaporanPenjualanPage() {
           </h3>
         </div>
 
-        <div className="bg-white rounded-3xl border border-tertiary-dark shadow-xs overflow-hidden">
+        <div className="bg-white rounded-3xl border border-tertiary-dark shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-tertiary border-b border-tertiary-dark text-primary uppercase tracking-wider font-bold">
