@@ -154,7 +154,6 @@ export default function PengirimanAdminPage() {
 
                       <td className="py-4 px-4">
                         <span className="font-semibold text-neutral block">{p.namaKurir}</span>
-                        <span className="text-[10px] text-neutral-muted italic">(Data contoh)</span>
                       </td>
 
                       <td className="py-4 px-4">

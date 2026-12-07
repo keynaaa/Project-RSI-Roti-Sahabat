@@ -8,7 +8,7 @@ import useSWR from 'swr';
 import { Trash2, Minus, Plus, ShoppingBag, ArrowRight, Store, Truck, AlertCircle, Wallet } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
-import { formatRupiah } from '@/lib/utils';
+import { formatRupiah, hanyaAngka } from '@/lib/utils';
 import { apiRequest, fetcher } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -45,7 +45,7 @@ export default function KeranjangPage() {
   useEffect(() => {
     if (profilUser) {
       setNamaPenerima((prev) => prev || profilUser.namaLengkap || '');
-      setTeleponPenerima((prev) => prev || profilUser.noTelp || '');
+      setTeleponPenerima((prev) => prev || hanyaAngka(profilUser.noTelp || ''));
     }
   }, [profilUser]);
 
@@ -79,6 +79,10 @@ export default function KeranjangPage() {
         setErrorPesan('Harap lengkapi nama penerima, nomor telepon, dan alamat pengiriman!');
         return;
       }
+      if (!/^\d{8,20}$/.test(teleponPenerima.trim())) {
+        setErrorPesan('Nomor WhatsApp/HP wajib berupa angka (8–20 digit)!');
+        return;
+      }
     }
 
     setIsModalOpen(true);
@@ -99,7 +103,7 @@ export default function KeranjangPage() {
         ...(metodeSerah === 'Kirim'
           ? {
               namaPenerima: namaPenerima.trim() || 'Pelanggan',
-              telepon: teleponPenerima.trim() || '-',
+              telepon: teleponPenerima.trim(),
               alamat: alamatLengkap.trim() || '-',
               kota: kotaTujuan.trim() || 'Kebumen',
             }
@@ -310,10 +314,13 @@ export default function KeranjangPage() {
                   Nomor WhatsApp/HP *
                 </label>
                 <input
-                  type="tel"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={20}
                   placeholder="Contoh: 08123456789"
                   value={teleponPenerima}
-                  onChange={(e) => setTeleponPenerima(e.target.value)}
+                  onChange={(e) => setTeleponPenerima(hanyaAngka(e.target.value))}
                   className="w-full px-3 py-2 rounded-xl bg-white border border-tertiary-dark text-xs focus:ring-1 focus:ring-primary focus:outline-none"
                 />
               </div>

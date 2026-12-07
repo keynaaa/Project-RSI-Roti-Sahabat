@@ -129,7 +129,7 @@ export default function LacakPage() {
             </div>
             <div className="text-right">
               <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-tertiary text-primary">
-                Kurir: {hasil.namaKurir} (Data contoh)
+                Kurir: {hasil.namaKurir}
               </span>
             </div>
           </div>
@@ -201,9 +201,6 @@ export default function LacakPage() {
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-neutral-light text-[11px] text-neutral-muted text-center italic">
-            * Seluruh data nomor resi dan kurir merupakan simulasi dummy pengiriman sesuai PRD v1.2.
-          </div>
         </div>
       )}
     </div>

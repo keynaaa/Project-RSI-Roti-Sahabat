@@ -16,6 +16,7 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
+import { hanyaAngka } from '@/lib/utils';
 import { useAuthStore } from '@/store/useAuthStore';
 import { Button } from '@/components/ui/Button';
 
@@ -162,6 +163,10 @@ export default function LoginPage() {
       setErrorPesan('Nama lengkap, nomor telepon, email, dan kata sandi wajib diisi.');
       return;
     }
+    if (!/^\d{8,20}$/.test(regNoTelp.trim())) {
+      setErrorPesan('Nomor telepon wajib berupa angka (8–20 digit).');
+      return;
+    }
     if (regPassword.trim().length < 6) {
       setErrorPesan('Kata sandi minimal 6 karakter.');
       return;
@@ -269,14 +274,6 @@ export default function LoginPage() {
     }
   };
 
-  const pesanRedirect = sesiExpired
-    ? 'Sesi login Anda telah berakhir (lebih dari 24 jam atau sudah berganti hari). Silakan masuk kembali.'
-    : redirectPath.startsWith('/lacak')
-    ? 'Silakan masuk terlebih dahulu untuk mengakses fitur Lacak Pesanan.'
-    : redirectPath.startsWith('/admin')
-    ? 'Silakan masuk menggunakan akun pengelola toko.'
-    : 'Silakan masuk atau daftar akun terlebih dahulu untuk memesan dan menggunakan keranjang.';
-
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12 bg-bakery-pattern">
       {/* Kartu Putih Bersudut Membulat */}
@@ -332,12 +329,6 @@ export default function LoginPage() {
             >
               Daftar Pelanggan
             </button>
-          </div>
-        )}
-
-        {(redirectPath || sesiExpired) && mode !== 'reset' && (
-          <div className="p-3 rounded-2xl bg-tertiary/60 border border-tertiary-dark text-primary text-xs text-center font-medium">
-            {pesanRedirect}
           </div>
         )}
 
@@ -447,10 +438,13 @@ export default function LoginPage() {
               <div className="relative">
                 <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-muted" />
                 <input
-                  type="tel"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={20}
                   placeholder="Contoh: 081234567890"
                   value={regNoTelp}
-                  onChange={(e) => setRegNoTelp(e.target.value)}
+                  onChange={(e) => setRegNoTelp(hanyaAngka(e.target.value))}
                   className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white border border-tertiary-dark text-sm focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
                 />
               </div>

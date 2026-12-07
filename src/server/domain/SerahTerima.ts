@@ -41,5 +41,12 @@ export class KirimKurir extends SerahTerima {
         "Lengkapi data penerima untuk pengiriman (nama, telepon, alamat, dan kota)"
       );
     }
+
+    if (!/^\d{8,20}$/.test(this.penerima.telepon.trim())) {
+      throw new ValidasiError(
+        "ERR-SHP-01",
+        "Nomor telepon penerima wajib berupa angka (8–20 digit)"
+      );
+    }
   }
 }

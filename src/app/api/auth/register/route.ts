@@ -6,7 +6,7 @@ import { tanganiGalat } from '@/server/http/tanganiGalat';
 
 const registerSchema = z.object({
   namaLengkap: z.string().min(2, 'Nama lengkap minimal 2 karakter').max(100),
-  noTelp: z.string().min(8, 'Nomor telepon minimal 8 digit').max(20),
+  noTelp: z.string().trim().regex(/^\d{8,20}$/, 'Nomor telepon wajib berupa angka (8–20 digit)'),
   email: z.string().email('Format email tidak valid').max(100),
   password: z.string().min(6, 'Kata sandi minimal 6 karakter').max(100),
 });

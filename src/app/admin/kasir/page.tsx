@@ -16,7 +16,7 @@ import {
   Store,
 } from 'lucide-react';
 import { fetcher, apiRequest } from '@/lib/api';
-import { formatRupiah } from '@/lib/utils';
+import { formatRupiah, hanyaAngka } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { StrukTransaksi } from '@/components/kasir/StrukTransaksi';
@@ -133,7 +133,7 @@ function KasirPOSContent() {
       setSumber('Dari pesanan');
       setMetodeSerah(pesananData.jenisPesanan || 'Ambil di toko');
       setNamaPenerima(pesananData.namaPenerima || '');
-      setTeleponPenerima(pesananData.teleponPenerima || pesananData.telepon || '');
+      setTeleponPenerima(hanyaAngka(pesananData.teleponPenerima || pesananData.telepon || ''));
       setAlamatTujuan(pesananData.alamatTujuan || '');
       setKotaTujuan(pesananData.kotaTujuan || pesananData.kota || 'Kebumen');
       if (Number(pesananData.biayaPengiriman) > 0) {
@@ -220,6 +220,11 @@ function KasirPOSContent() {
       return;
     }
 
+    if (metodeSerah === 'Kirim' && !/^\d{8,20}$/.test(teleponPenerima.trim())) {
+      setErrorPesan('No. WhatsApp penerima wajib diisi dengan angka (8–20 digit)!');
+      return;
+    }
+
     // Jika metode tunai
     if (isTunai && bayarAngka < grandTotal) {
       setErrorPesan('Nominal pembayaran tunai kurang dari total tagihan (ERR-KSR-01)!');
@@ -250,7 +255,7 @@ function KasirPOSContent() {
               ongkir: Number(ongkir) || 0,
               idKurir: Number(idKurir) || 1,
               namaPenerima: namaPenerima.trim() || 'Pelanggan',
-              teleponPenerima: teleponPenerima.trim() || '-',
+              teleponPenerima: teleponPenerima.trim(),
               alamatPenerima: alamatTujuan.trim() || '-',
               kotaPenerima: kotaTujuan.trim() || 'Kebumen',
             }
@@ -517,10 +522,13 @@ function KasirPOSContent() {
                   className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-tertiary-dark text-xs"
                 />
                 <input
-                  type="tel"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={20}
                   placeholder="No. WhatsApp Penerima"
                   value={teleponPenerima}
-                  onChange={(e) => setTeleponPenerima(e.target.value)}
+                  onChange={(e) => setTeleponPenerima(hanyaAngka(e.target.value))}
                   className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-tertiary-dark text-xs"
                 />
                 <input

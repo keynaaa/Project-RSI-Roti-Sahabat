@@ -14,7 +14,12 @@ const buatPesananSchema = z.object({
   metode: z.enum(['AmbilDiToko', 'Kirim']),
   metodePembayaran: z.string().max(100).optional(),
   namaPenerima: z.string().optional(),
-  telepon: z.string().optional(),
+  telepon: z
+    .string()
+    .trim()
+    .regex(/^\d{8,20}$/, 'Nomor telepon wajib berupa angka (8–20 digit)')
+    .optional()
+    .or(z.literal('')),
   alamat: z.string().optional(),
   kota: z.string().optional(),
   catatan: z.string().max(500).optional(),
