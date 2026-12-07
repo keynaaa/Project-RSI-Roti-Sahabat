@@ -40,7 +40,6 @@ export class PengirimanService {
       tanggalDiterima: pengiriman.Tanggal_Diterima,
       namaPenerima: namaMasked,
       kotaTujuan: kotaTujuan,
-      catatanDummy: 'Data kurir dan pengiriman adalah data contoh',
     };
   }
 

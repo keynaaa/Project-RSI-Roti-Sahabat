@@ -12,7 +12,7 @@ const authService = new AuthService();
 
 const updateProfilSchema = z.object({
   namaLengkap: z.string().min(2, 'Nama minimal 2 karakter').max(100),
-  noTelp: z.string().min(8, 'Nomor telepon minimal 8 digit').max(20),
+  noTelp: z.string().trim().regex(/^\d{8,20}$/, 'Nomor telepon wajib berupa angka (8–20 digit)'),
   email: z.string().email('Format email tidak valid').max(100),
   passwordBaru: z.string().min(6, 'Password minimal 6 karakter').max(100).optional().or(z.literal('')),
   kodeOtp: z.string().optional().or(z.literal('')),

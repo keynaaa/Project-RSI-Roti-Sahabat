@@ -10,7 +10,7 @@ const auditRepo = new AuditRepository();
 const updateProfilSchema = z.object({
   namaCabang: z.string().min(3, 'Nama cabang minimal 3 karakter').max(100),
   alamat: z.string().min(5, 'Alamat toko wajib diisi').max(255),
-  noTelepon: z.string().min(8, 'Nomor telepon minimal 8 digit').max(20),
+  noTelepon: z.string().trim().regex(/^\d{8,20}$/, 'Nomor telepon wajib berupa angka (8–20 digit)'),
   namaPenanggungJawab: z.string().min(2, 'Nama penanggung jawab wajib diisi').max(100),
 });
 

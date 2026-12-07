@@ -10,7 +10,7 @@ const loginSchema = z.object({
 });
 
 const customerLoginSchema = z.object({
-  noTelp: z.string().min(8, 'Nomor telepon minimal 8 digit').max(20),
+  noTelp: z.string().trim().regex(/^\d{8,20}$/, 'Nomor telepon wajib berupa angka (8–20 digit)'),
   email: z.string().email('Format email tidak valid').max(100),
   password: z.string().min(6, 'Kata sandi minimal 6 karakter'),
 });

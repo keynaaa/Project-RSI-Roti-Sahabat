@@ -45,7 +45,6 @@ export async function GET(req: NextRequest) {
         tanggalEstimasi: p.Tanggal_Estimasi,
         tanggalDiterima: p.Tanggal_Diterima,
         items: itemsMapped,
-        isDummy: true,
       };
     });
 

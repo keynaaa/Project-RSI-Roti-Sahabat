@@ -20,7 +20,12 @@ const simpanTransaksiSchema = z.object({
   ongkir: z.number().min(0).optional(),
   idKurir: z.number().int().positive().optional(),
   namaPenerima: z.string().optional(),
-  teleponPenerima: z.string().optional(),
+  teleponPenerima: z
+    .string()
+    .trim()
+    .regex(/^\d{8,20}$/, 'Nomor telepon penerima wajib berupa angka (8–20 digit)')
+    .optional()
+    .or(z.literal('')),
   alamatPenerima: z.string().optional(),
   kotaPenerima: z.string().optional(),
 });

@@ -16,7 +16,7 @@ import {
   Store,
 } from 'lucide-react';
 import { fetcher, apiRequest } from '@/lib/api';
-import { formatRupiah } from '@/lib/utils';
+import { formatRupiah, hanyaAngka } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { StrukTransaksi } from '@/components/kasir/StrukTransaksi';
@@ -133,7 +133,7 @@ function KasirPOSContent() {
       setSumber('Dari pesanan');
       setMetodeSerah(pesananData.jenisPesanan || 'Ambil di toko');
       setNamaPenerima(pesananData.namaPenerima || '');
-      setTeleponPenerima(pesananData.teleponPenerima || pesananData.telepon || '');
+      setTeleponPenerima(hanyaAngka(pesananData.teleponPenerima || pesananData.telepon || ''));
       setAlamatTujuan(pesananData.alamatTujuan || '');
       setKotaTujuan(pesananData.kotaTujuan || pesananData.kota || 'Kebumen');
       if (Number(pesananData.biayaPengiriman) > 0) {
@@ -220,6 +220,11 @@ function KasirPOSContent() {
       return;
     }
 
+    if (metodeSerah === 'Kirim' && !/^\d{8,20}$/.test(teleponPenerima.trim())) {
+      setErrorPesan('No. WhatsApp penerima wajib diisi dengan angka (8–20 digit)!');
+      return;
+    }
+
     // Jika metode tunai
     if (isTunai && bayarAngka < grandTotal) {
       setErrorPesan('Nominal pembayaran tunai kurang dari total tagihan (ERR-KSR-01)!');
@@ -241,19 +246,19 @@ function KasirPOSContent() {
           jenisDiskon === 'Tanpa'
             ? 'tanpa'
             : jenisDiskon === 'Nominal'
-            ? 'nominal'
-            : 'persen',
+              ? 'nominal'
+              : 'persen',
         nilaiDiskon: jenisDiskon === 'Tanpa' ? 0 : Number(nilaiDiskon),
         kirim: metodeSerah === 'Kirim',
         ...(metodeSerah === 'Kirim'
           ? {
-              ongkir: Number(ongkir) || 0,
-              idKurir: Number(idKurir) || 1,
-              namaPenerima: namaPenerima.trim() || 'Pelanggan',
-              teleponPenerima: teleponPenerima.trim() || '-',
-              alamatPenerima: alamatTujuan.trim() || '-',
-              kotaPenerima: kotaTujuan.trim() || 'Kebumen',
-            }
+            ongkir: Number(ongkir) || 0,
+            idKurir: Number(idKurir) || 1,
+            namaPenerima: namaPenerima.trim() || 'Pelanggan',
+            teleponPenerima: teleponPenerima.trim(),
+            alamatPenerima: alamatTujuan.trim() || '-',
+            kotaPenerima: kotaTujuan.trim() || 'Kebumen',
+          }
           : {}),
       };
 
@@ -362,11 +367,10 @@ function KasirPOSContent() {
                       type="button"
                       disabled={isHabis}
                       onClick={() => handleTambahItem(p)}
-                      className={`p-3 rounded-2xl border text-left flex flex-col justify-between transition-all hover:shadow-sm active:scale-95 ${
-                        isHabis
+                      className={`p-3 rounded-2xl border text-left flex flex-col justify-between transition-all hover:shadow-sm active:scale-95 ${isHabis
                           ? 'opacity-40 bg-gray-50 border-gray-200 cursor-not-allowed'
                           : 'bg-tertiary/40 border-tertiary-dark hover:border-primary'
-                      }`}
+                        }`}
                     >
                       <div className="space-y-1">
                         <span className="font-bold text-neutral text-xs block line-clamp-1">
@@ -377,9 +381,8 @@ function KasirPOSContent() {
                         </span>
                       </div>
                       <span
-                        className={`text-[10px] font-semibold mt-2 ${
-                          p.stok <= 5 ? 'text-rose-600' : 'text-neutral-muted'
-                        }`}
+                        className={`text-[10px] font-semibold mt-2 ${p.stok <= 5 ? 'text-rose-600' : 'text-neutral-muted'
+                          }`}
                       >
                         {isHabis ? 'Habis' : `Stok: ${p.stok}`}
                       </span>
@@ -484,11 +487,10 @@ function KasirPOSContent() {
               <button
                 type="button"
                 onClick={() => setMetodeSerah('Ambil di toko')}
-                className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 ${
-                  metodeSerah === 'Ambil di toko'
+                className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 ${metodeSerah === 'Ambil di toko'
                     ? 'bg-primary text-white border-primary'
                     : 'bg-tertiary text-neutral border-tertiary-dark'
-                }`}
+                  }`}
               >
                 <Store className="w-3.5 h-3.5" />
                 <span>Ambil di Toko</span>
@@ -496,11 +498,10 @@ function KasirPOSContent() {
               <button
                 type="button"
                 onClick={() => setMetodeSerah('Kirim')}
-                className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 ${
-                  metodeSerah === 'Kirim'
+                className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 ${metodeSerah === 'Kirim'
                     ? 'bg-primary text-white border-primary'
                     : 'bg-tertiary text-neutral border-tertiary-dark'
-                }`}
+                  }`}
               >
                 <Truck className="w-3.5 h-3.5" />
                 <span>Kirim Kurir</span>
@@ -517,10 +518,13 @@ function KasirPOSContent() {
                   className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-tertiary-dark text-xs"
                 />
                 <input
-                  type="tel"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={20}
                   placeholder="No. WhatsApp Penerima"
                   value={teleponPenerima}
-                  onChange={(e) => setTeleponPenerima(e.target.value)}
+                  onChange={(e) => setTeleponPenerima(hanyaAngka(e.target.value))}
                   className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-tertiary-dark text-xs"
                 />
                 <input
@@ -575,11 +579,10 @@ function KasirPOSContent() {
                       setJenisDiskon(d);
                       if (d === 'Tanpa') setNilaiDiskon(0);
                     }}
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      jenisDiskon === d
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${jenisDiskon === d
                         ? 'bg-primary text-white'
                         : 'bg-tertiary text-neutral'
-                    }`}
+                      }`}
                   >
                     {d}
                   </button>
@@ -608,11 +611,10 @@ function KasirPOSContent() {
                     key={mId}
                     type="button"
                     onClick={() => setIdMetode(mId)}
-                    className={`py-1.5 px-2 rounded-xl text-xs font-bold border transition-all ${
-                      Number(idMetode) === mId
+                    className={`py-1.5 px-2 rounded-xl text-xs font-bold border transition-all ${Number(idMetode) === mId
                         ? 'bg-primary text-white border-primary'
                         : 'bg-tertiary text-neutral border-tertiary-dark'
-                    }`}
+                      }`}
                   >
                     {m.Nama_Metode}
                   </button>
@@ -754,7 +756,7 @@ function KasirPOSContent() {
 
 export default function KasirPOSPage() {
   return (
-    <React.Suspense fallback={<div className="max-w-7xl mx-auto p-8 text-neutral-muted">Memuat Kasir POS...</div>}>
+    <React.Suspense fallback={<div className="max-w-7xl mx-auto p-8 text-neutral-muted">Memuat Kasir...</div>}>
       <KasirPOSContent />
     </React.Suspense>
   );

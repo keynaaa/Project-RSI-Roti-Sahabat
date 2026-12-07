@@ -17,6 +17,7 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { fetcher, apiRequest } from '@/lib/api';
+import { hanyaAngka } from '@/lib/utils';
 import { useAuthStore } from '@/store/useAuthStore';
 import { Button } from '@/components/ui/Button';
 
@@ -52,7 +53,7 @@ export default function ProfilPelangganPage() {
   useEffect(() => {
     if (profil) {
       setNamaLengkap(profil.namaLengkap || '');
-      setNoTelp(profil.noTelp || '');
+      setNoTelp(hanyaAngka(profil.noTelp || ''));
       setEmail(profil.email || '');
     }
   }, [profil]);
@@ -73,6 +74,10 @@ export default function ProfilPelangganPage() {
 
     if (!namaLengkap.trim() || !noTelp.trim() || !email.trim()) {
       setErrorPesan('Nama lengkap, nomor telepon, dan email wajib diisi.');
+      return;
+    }
+    if (!/^\d{8,20}$/.test(noTelp.trim())) {
+      setErrorPesan('Nomor telepon wajib berupa angka (8–20 digit).');
       return;
     }
 
@@ -207,9 +212,12 @@ export default function ProfilPelangganPage() {
             <div className="relative">
               <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-muted" />
               <input
-                type="tel"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={20}
                 value={noTelp}
-                onChange={(e) => setNoTelp(e.target.value)}
+                onChange={(e) => setNoTelp(hanyaAngka(e.target.value))}
                 className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-tertiary-dark text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
