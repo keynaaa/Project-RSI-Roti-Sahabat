@@ -98,8 +98,27 @@ services:
       # Named volume menjaga izin tulis user nextjs (UID 1001) di VPS Linux tetap aman
       - uploads_data:/app/public/uploads
 
+cloudflared:
+    image: cloudflare/cloudflared:2026.12.0
+    container_name: roti-sahabat-cloudflared
+    restart: unless-stopped
+    # Token wajib ada di .env; compose menolak start daripada jalan tanpa tunnel.
+    command: ["tunnel", "--no-autoupdate", "run", "--token", "${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN di .env}"]
+    depends_on:
+      app:
+        condition: service_healthy
+    # Tidak ada ports: ingress lewat jaringan internal default, origin = http://app:3002
+
+
 volumes:
   mssql_data:
     driver: local
   uploads_data:
     driver: local
+
+
+networks:
+  # Nama network dipatok eksplisit supaya tidak berubah tiap kali project di-deploy
+  # dari path/symlink berbeda (penyebab tunnel kehilangan DNS ke container app).
+  default:
+    name: roti-sahabat_default
