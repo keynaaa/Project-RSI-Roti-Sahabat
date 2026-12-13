@@ -40,20 +40,23 @@ export function ProductCard({ produk, showStockCount = false }: ProductCardProps
       return;
     }
 
+    const stokSaatIni = Math.max(0, Number(produk.stok ?? 0));
     const sukses = tambahItem({
       idProduk: produk.idProduk,
       idVarian: Number(produk.idVarian || produk.idProduk),
       namaProduk: String(produk.namaProduk),
       harga: Number(produk.harga),
-      stokTersedia: Number(produk.stok) > 0 ? Number(produk.stok) : 999,
+      stokTersedia: stokSaatIni,
       foto: produk.foto,
     });
 
     if (sukses) {
       setAdded(true);
       setTimeout(() => setAdded(false), 1500);
+    } else if (stokSaatIni <= 0) {
+      alert(`Stok produk ${produk.namaProduk} sedang habis!`);
     } else {
-      alert(`Stok tidak mencukupi untuk menambah ${produk.namaProduk}`);
+      alert(`Stok ${produk.namaProduk} di toko saat ini hanya tersedia ${stokSaatIni} buah.`);
     }
   };
 

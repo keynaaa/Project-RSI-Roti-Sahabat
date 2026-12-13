@@ -83,6 +83,7 @@ export default function RiwayatPesananSayaPage() {
         <div className="space-y-4">
           {pesananList.map((p) => {
             const isSelesai = p.status === 'Selesai' || p.status === 'Diproses';
+            const isGagal = p.status === 'Kedaluwarsa' || p.status === 'Dibatalkan';
             return (
               <div
                 key={p.idPesanan}
@@ -109,7 +110,9 @@ export default function RiwayatPesananSayaPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <Badge variant={isSelesai ? 'success' : 'warning'}>{p.status || 'Baru'}</Badge>
+                    <Badge variant={isSelesai ? 'success' : isGagal ? 'danger' : 'warning'}>
+                      {p.status || 'Baru'}
+                    </Badge>
                     {p.statusPengiriman && (
                       <Badge variant="lavender">Pengiriman: {p.statusPengiriman}</Badge>
                     )}

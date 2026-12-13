@@ -11,11 +11,12 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from 'recharts';
-import { TrendingUp, ShoppingBag, Calendar, AlertCircle, RotateCw, Receipt } from 'lucide-react';
+import { TrendingUp, ShoppingBag, Calendar, RotateCw, Receipt } from 'lucide-react';
 import { fetcher } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { formatRupiah, formatHanyaTanggal, formatTanggal } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
+import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
 
 export default function LaporanPenjualanPage() {
   const { user } = useAuthStore();
@@ -70,12 +71,9 @@ export default function LaporanPenjualanPage() {
         </p>
       </div>
 
-      {error && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error.message || 'Gagal memuat laporan penjualan'}</span>
-        </div>
-      )}
+      <StickyErrorBanner
+        message={error ? error.message || 'Gagal memuat laporan penjualan' : ''}
+      />
 
       {/* Baris Filter Rentang Tanggal Sesuai PRD SCR-10 */}
       <div className="p-6 rounded-3xl bg-white border border-tertiary-dark shadow-sm space-y-4">

@@ -1,8 +1,10 @@
 import { prisma } from '../db';
 import { Prisma } from '@prisma/client';
+import { lepaskanReservasiKedaluwarsa } from './PersediaanRepository';
 
 export class PesananRepository {
   async hitungBaru(): Promise<number> {
+    await lepaskanReservasiKedaluwarsa();
     return prisma.pesanan.count({
       where: { Status_Pesanan: 'Baru' },
     });

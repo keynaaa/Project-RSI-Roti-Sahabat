@@ -9,7 +9,8 @@ interface CartState {
   setActiveUser: (userId: number | null) => void;
   tambahItem: (item: Omit<CartItem, 'kuantitas'>, qty?: number) => boolean;
   kurangiItem: (idVarian: number) => void;
-  ubahKuantitas: (idVarian: number, qty: number) => void;
+  ubahKuantitas: (idVarian: number, qty: number, maxStokOverride?: number) => void;
+  perbaruiStokItem: (stokMap: Record<number, number>) => void;
   hapusItem: (idVarian: number) => void;
   kosongkanKeranjang: () => void;
   hitungTotal: () => number;
@@ -44,18 +45,32 @@ export const useCartStore = create<CartState>()(
         const currentQty = existing ? existing.kuantitas : 0;
         const targetQty = currentQty + qty;
 
-        const maxStok = Number(item.stokTersedia) > 0 ? Number(item.stokTersedia) : 999;
-        if (targetQty > maxStok) {
-          return false; // melebihi batas stok
+        const maxStok = Math.max(0, Number(item.stokTersedia ?? 0));
+        if (maxStok <= 0 || targetQty > maxStok) {
+          if (existing && existing.stokTersedia !== maxStok) {
+            const syncedItems = items.map((i) =>
+              Number(i.idVarian || i.idProduk) === targetId
+                ? { ...i, stokTersedia: maxStok }
+                : i
+            );
+            set({
+              items: syncedItems,
+              cartsByUser: {
+                ...cartsByUser,
+                [String(activeUserId)]: syncedItems,
+              },
+            });
+          }
+          return false; // stok habis atau melebihi batas stok saat ini
         }
 
         const nextItems = existing
           ? items.map((i) =>
               Number(i.idVarian || i.idProduk) === targetId
-                ? { ...i, kuantitas: targetQty }
+                ? { ...i, kuantitas: targetQty, stokTersedia: maxStok }
                 : i
             )
-          : [...items, { ...item, idVarian: targetId, kuantitas: qty }];
+          : [...items, { ...item, idVarian: targetId, stokTersedia: maxStok, kuantitas: qty }];
 
         set({
           items: nextItems,
@@ -95,7 +110,7 @@ export const useCartStore = create<CartState>()(
         });
       },
 
-      ubahKuantitas: (idVarian: number, qty: number) => {
+      ubahKuantitas: (idVarian: number, qty: number, maxStokOverride?: number) => {
         const { activeUserId, cartsByUser, items } = get();
         const targetId = Number(idVarian);
         const nextItems =
@@ -103,12 +118,47 @@ export const useCartStore = create<CartState>()(
             ? items.filter((i) => Number(i.idVarian || i.idProduk) !== targetId)
             : items.map((i) => {
                 if (Number(i.idVarian || i.idProduk) === targetId) {
-                  const maxStok = Number(i.stokTersedia) > 0 ? Number(i.stokTersedia) : 999;
+                  const maxStok = Math.max(
+                    0,
+                    Number(maxStokOverride !== undefined ? maxStokOverride : i.stokTersedia ?? 0)
+                  );
+                  if (maxStok <= 0) {
+                    return { ...i, stokTersedia: 0 };
+                  }
                   const safeQty = Math.min(qty, maxStok);
-                  return { ...i, kuantitas: safeQty };
+                  return { ...i, kuantitas: safeQty, stokTersedia: maxStok };
                 }
                 return i;
               });
+
+        set({
+          items: nextItems,
+          ...(activeUserId
+            ? {
+                cartsByUser: {
+                  ...cartsByUser,
+                  [String(activeUserId)]: nextItems,
+                },
+              }
+            : {}),
+        });
+      },
+
+      perbaruiStokItem: (stokMap: Record<number, number>) => {
+        const { activeUserId, cartsByUser, items } = get();
+        let berubah = false;
+        const nextItems = items.map((i) => {
+          const key = Number(i.idVarian || i.idProduk);
+          if (stokMap[key] === undefined) return i;
+          const stokBaru = Math.max(0, Number(stokMap[key]));
+          if (i.stokTersedia !== stokBaru) {
+            berubah = true;
+            return { ...i, stokTersedia: stokBaru };
+          }
+          return i;
+        });
+
+        if (!berubah) return;
 
         set({
           items: nextItems,

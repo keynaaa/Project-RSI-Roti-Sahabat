@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -22,7 +22,8 @@ export default function DetailProdukPage() {
 
   const { data: produk, isLoading, error } = useSWR<ProdukItem>(
     idProduk ? `/api/produk/${idProduk}` : null,
-    fetcher
+    fetcher,
+    { refreshInterval: 5000, revalidateOnFocus: true }
   );
 
   const { data: rawRekomendasi } = useSWR<any>('/api/produk?limit=4', fetcher);
@@ -33,6 +34,12 @@ export default function DetailProdukPage() {
   const [qty, setQty] = useState(1);
   const [ditambahkan, setDitambahkan] = useState(false);
   const tambahItem = useCartStore((state) => state.tambahItem);
+
+  useEffect(() => {
+    if (produk && produk.stok > 0) {
+      setQty((prev) => Math.min(prev, produk.stok));
+    }
+  }, [produk]);
 
   if (isLoading) {
     return (
@@ -72,13 +79,14 @@ export default function DetailProdukPage() {
       router.push(`/login?redirect=${encodeURIComponent(`/produk/${idProduk}`)}`);
       return;
     }
+    const stokSaatIni = Math.max(0, Number(produk.stok ?? 0));
     const sukses = tambahItem(
       {
         idProduk: produk.idProduk,
         idVarian: Number(produk.idVarian || produk.idProduk),
         namaProduk: String(produk.namaProduk),
         harga: Number(produk.harga),
-        stokTersedia: Number(produk.stok) > 0 ? Number(produk.stok) : 999,
+        stokTersedia: stokSaatIni,
         foto: produk.foto,
       },
       qty
@@ -87,8 +95,10 @@ export default function DetailProdukPage() {
     if (sukses) {
       setDitambahkan(true);
       setTimeout(() => setDitambahkan(false), 2000);
+    } else if (stokSaatIni <= 0) {
+      alert(`Stok produk ${produk.namaProduk} sedang habis!`);
     } else {
-      alert(`Jumlah melebihi stok yang tersedia (${produk.stok})`);
+      alert(`Jumlah melebihi stok di toko saat ini (${stokSaatIni} buah). Periksa jumlah di keranjang Anda.`);
     }
   };
 

@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import useSWR from 'swr';
-import { Truck, MessageCircle, Printer, ArrowRight, Search, CheckCircle2, AlertCircle, Eye, Package } from 'lucide-react';
+import { Truck, MessageCircle, Printer, ArrowRight, Search, CheckCircle2, Eye, Package } from 'lucide-react';
 import { fetcher, apiRequest } from '@/lib/api';
 import { formatTanggal } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
 import { LabelPengiriman } from '@/components/pengiriman/LabelPengiriman';
 
 export default function PengirimanAdminPage() {
@@ -19,6 +20,11 @@ export default function PengirimanAdminPage() {
   const { data: pengirimanList, isLoading, mutate } = useSWR<any[]>('/api/admin/pengiriman', fetcher, {
     refreshInterval: 5000,
   });
+
+  useEffect(() => {
+    if (errorPesan) setErrorPesan('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, filterStatus]);
 
   const filtered = pengirimanList
     ? pengirimanList.filter((p: any) => {
@@ -73,12 +79,7 @@ export default function PengirimanAdminPage() {
         </div>
       </div>
 
-      {errorPesan && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorPesan}</span>
-        </div>
-      )}
+      <StickyErrorBanner message={errorPesan} onClose={() => setErrorPesan('')} />
 
       {/* Filter Status & Search sesuai PRD SCR-15 */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-3xl bg-white border border-tertiary-dark">

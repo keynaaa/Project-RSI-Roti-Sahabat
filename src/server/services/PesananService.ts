@@ -1,6 +1,10 @@
 import { prisma } from '../db';
 import { PesananRepository } from '../repositories/PesananRepository';
-import { PersediaanRepository } from '../repositories/PersediaanRepository';
+import {
+  PersediaanRepository,
+  DURASI_RESERVASI_MS,
+  lepaskanReservasiKedaluwarsa,
+} from '../repositories/PersediaanRepository';
 import { AuditRepository } from '../repositories/AuditRepository';
 import { ValidasiError, TidakDitemukanError, StokTidakCukupError, OtorisasiError, KonflikError } from '../errors/AppError';
 import { SerahTerima, KirimKurir, AmbilDiToko } from '../domain/SerahTerima';
@@ -23,33 +27,46 @@ export class PesananService {
       throw new ValidasiError("ERR-ORD-01", "Keranjang kosong");
     }
 
+    await lepaskanReservasiKedaluwarsa();
+
     const hasil = [];
+    let semuaValid = true;
+
     for (const item of items) {
       const persediaan = await this.persediaanRepo.ambilBerdasarkanVarian(item.idVarian);
       if (!persediaan) {
-        throw new TidakDitemukanError("ERR-PRD-02", `Varian produk #${item.idVarian} tidak ditemukan`);
+        semuaValid = false;
+        hasil.push({
+          idVarian: item.idVarian,
+          namaProduk: `Produk #${item.idVarian}`,
+          qtyDiminta: item.qty,
+          stokTersedia: 0,
+          cukup: false,
+          habis: true,
+        });
+        continue;
       }
 
-      const stokTersedia = Number(persediaan.Stok_Tersedia);
+      const stokTersedia = Math.max(0, Number(persediaan.Stok_Tersedia ?? 0));
       const nama = persediaan.VarianProduk?.Produk?.Nama_Produk ?? 'Produk';
+      const habis = stokTersedia <= 0;
+      const cukup = !habis && item.qty <= stokTersedia;
 
-      if (stokTersedia <= 0) {
-        throw new ValidasiError("ERR-STK-01", `Stok habis untuk ${nama}`);
-      }
-
-      if (item.qty > stokTersedia) {
-        throw new StokTidakCukupError(item.idVarian, nama, stokTersedia);
+      if (!cukup) {
+        semuaValid = false;
       }
 
       hasil.push({
         idVarian: item.idVarian,
         namaProduk: nama,
+        qtyDiminta: item.qty,
         stokTersedia,
-        cukup: true,
+        cukup,
+        habis,
       });
     }
 
-    return { valid: true, items: hasil };
+    return { valid: semuaValid, items: hasil };
   }
 
   async buatPesanan(input: {
@@ -66,6 +83,8 @@ export class PesananService {
     if (!input.items || input.items.length === 0) {
       throw new ValidasiError("ERR-ORD-01", "Keranjang pesanan tidak boleh kosong");
     }
+
+    await lepaskanReservasiKedaluwarsa();
 
     // Validasi Serah Terima
     const serahTerima: SerahTerima =
@@ -158,8 +177,13 @@ export class PesananService {
       .filter(Boolean)
       .join(' | ');
 
-    // Simpan pesanan dengan status 'Baru' (PRD 11.4: stok BELUM berkurang)
+    // Tahan stok sementara selama 1 jam saat pesanan dibuat (menunggu konfirmasi admin)
+    const urutkanDetail = [...detailItems].sort((a, b) => a.idVarian - b.idVarian);
     const pesanan = await prisma.$transaction(async (tx) => {
+      for (const it of urutkanDetail) {
+        await this.persediaanRepo.pesanSementara(tx, it.idVarian, it.jumlah);
+      }
+
       return this.pesananRepo.buat(tx, {
         kodePesanan,
         idPelanggan,
@@ -198,6 +222,10 @@ export class PesananService {
       kodePesanan: pesanan.Kode_Pesanan,
       totalEstimasi: totalPesanan,
       status: pesanan.Status_Pesanan,
+      batasKonfirmasi: new Date(
+        (pesanan.Tanggal_Pesanan ? new Date(pesanan.Tanggal_Pesanan).getTime() : Date.now()) +
+          DURASI_RESERVASI_MS
+      ),
       waUrl,
       pesanWa,
       items: detailItems,
@@ -205,6 +233,7 @@ export class PesananService {
   }
 
   async ambilRingkasan(idPesanan: number, sesi?: SesiPengguna) {
+    await lepaskanReservasiKedaluwarsa();
     const pesanan = await this.pesananRepo.ambilBerdasarkanId(idPesanan);
     if (!pesanan) {
       throw new TidakDitemukanError("ERR-ORD-02", "Pesanan tidak ditemukan");
@@ -266,6 +295,9 @@ export class PesananService {
       kota: kotaTujuan,
       catatan: pesanan.Catatan_Pesanan ?? null,
       metodePembayaran,
+      batasKonfirmasi: pesanan.Tanggal_Pesanan
+        ? new Date(new Date(pesanan.Tanggal_Pesanan).getTime() + DURASI_RESERVASI_MS)
+        : null,
       pesanWa,
       waUrl,
       whatsappUrl: waUrl,
@@ -274,6 +306,7 @@ export class PesananService {
   }
 
   async daftarPesananMasuk(status?: string) {
+    await lepaskanReservasiKedaluwarsa();
     return this.pesananRepo.daftar(status);
   }
 
@@ -287,9 +320,12 @@ export class PesananService {
       throw new ValidasiError("ERR-ORD-02", "ID pesanan tidak valid");
     }
 
+    await lepaskanReservasiKedaluwarsa();
+
     const pesanan = await prisma.pesanan.findUnique({
       where: { Id_Pesanan: idPesanan },
       include: {
+        DetailPesanan: { orderBy: { Id_Varian: 'asc' } },
         Penjualan: { select: { Id_Penjualan: true }, take: 1 },
         Pengiriman: { select: { Id_Pengiriman: true }, take: 1 },
       },
@@ -300,7 +336,7 @@ export class PesananService {
     }
 
     if (
-      pesanan.Status_Pesanan !== 'Baru' ||
+      (pesanan.Status_Pesanan !== 'Baru' && pesanan.Status_Pesanan !== 'Kedaluwarsa') ||
       pesanan.Penjualan.length > 0 ||
       pesanan.Pengiriman.length > 0
     ) {
@@ -311,6 +347,12 @@ export class PesananService {
     }
 
     await prisma.$transaction(async (tx) => {
+      if (pesanan.Status_Pesanan === 'Baru') {
+        for (const d of pesanan.DetailPesanan) {
+          await this.persediaanRepo.lepasReservasi(tx, d.Id_Varian, d.Jumlah_Pesanan);
+        }
+      }
+
       await tx.detailPesanan.deleteMany({
         where: { Id_Pesanan: idPesanan },
       });
@@ -343,6 +385,7 @@ export class PesananService {
   }
 
   async daftarPesananPengguna(idPengguna: number) {
+    await lepaskanReservasiKedaluwarsa();
     const list = await this.pesananRepo.daftarBerdasarkanPengguna(idPengguna);
     return list.map((p) => ({
       idPesanan: p.Id_Pesanan,

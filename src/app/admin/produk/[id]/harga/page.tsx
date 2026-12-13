@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import useSWR from 'swr';
-import { ArrowLeft, DollarSign, CheckCircle2, AlertCircle } from 'lucide-react';
+import { ArrowLeft, DollarSign, CheckCircle2 } from 'lucide-react';
 import { fetcher, apiRequest } from '@/lib/api';
 import { formatRupiah, formatTanggal } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
+import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
 
 export default function UbahHargaPage() {
   const router = useRouter();
@@ -33,6 +34,33 @@ export default function UbahHargaPage() {
 
   const hargaLama = produk?.harga || 0;
   const selisih = Number(hargaBaru) ? Number(hargaBaru) - hargaLama : 0;
+  const errorSnapshotRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!errorPesan) {
+      errorSnapshotRef.current = null;
+      return;
+    }
+
+    const angka = Number(hargaBaru);
+    if (errorPesan.includes('nominal harga baru')) {
+      if (angka > 0) setErrorPesan('');
+      return;
+    }
+    if (errorPesan.includes('berbeda dari harga saat ini') || errorPesan.includes('ERR-PRC-02')) {
+      if (angka > 0 && angka !== hargaLama) setErrorPesan('');
+      return;
+    }
+
+    const cur = String(hargaBaru);
+    if (errorSnapshotRef.current === null) {
+      errorSnapshotRef.current = cur;
+      return;
+    }
+    if (errorSnapshotRef.current !== cur) {
+      setErrorPesan('');
+    }
+  }, [errorPesan, hargaBaru, hargaLama]);
 
   const handleSimpanHarga = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,12 +115,7 @@ export default function UbahHargaPage() {
         </div>
       </div>
 
-      {errorPesan && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorPesan}</span>
-        </div>
-      )}
+      <StickyErrorBanner message={errorPesan} onClose={() => setErrorPesan('')} />
 
       {suksesPesan && (
         <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">

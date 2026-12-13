@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import useSWR from 'swr';
@@ -11,7 +11,6 @@ import {
   Lock,
   Save,
   CheckCircle2,
-  AlertCircle,
   ShoppingBag,
   Eye,
   EyeOff,
@@ -20,6 +19,7 @@ import { fetcher, apiRequest } from '@/lib/api';
 import { hanyaAngka } from '@/lib/utils';
 import { useAuthStore } from '@/store/useAuthStore';
 import { Button } from '@/components/ui/Button';
+import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
 
 export default function ProfilPelangganPage() {
   const router = useRouter();
@@ -49,6 +49,61 @@ export default function ProfilPelangganPage() {
   const [savingPass, setSavingPass] = useState(false);
   const [suksesPesan, setSuksesPesan] = useState('');
   const [errorPesan, setErrorPesan] = useState('');
+  const errorSnapshotRef = useRef<string | null>(null);
+
+  const formSnapshot = JSON.stringify({
+    namaLengkap,
+    noTelp,
+    email,
+    passwordLama,
+    passwordBaru,
+    konfirmasiPassword,
+  });
+
+  useEffect(() => {
+    if (!errorPesan) {
+      errorSnapshotRef.current = null;
+      return;
+    }
+
+    if (errorPesan.includes('Nama lengkap, nomor telepon, dan email wajib')) {
+      if (namaLengkap.trim() && noTelp.trim() && email.trim()) setErrorPesan('');
+      return;
+    }
+    if (errorPesan.includes('Nomor telepon wajib berupa angka')) {
+      if (/^\d{8,20}$/.test(noTelp.trim())) setErrorPesan('');
+      return;
+    }
+    if (errorPesan.includes('Kata sandi lama, kata sandi baru')) {
+      if (passwordLama && passwordBaru && konfirmasiPassword) setErrorPesan('');
+      return;
+    }
+    if (errorPesan.includes('Kata sandi baru minimal 6')) {
+      if (passwordBaru.length >= 6) setErrorPesan('');
+      return;
+    }
+    if (errorPesan.includes('tidak cocok')) {
+      if (passwordBaru && passwordBaru === konfirmasiPassword) setErrorPesan('');
+      return;
+    }
+
+    if (errorSnapshotRef.current === null) {
+      errorSnapshotRef.current = formSnapshot;
+      return;
+    }
+    if (errorSnapshotRef.current !== formSnapshot) {
+      setErrorPesan('');
+    }
+  }, [
+    errorPesan,
+    namaLengkap,
+    noTelp,
+    email,
+    passwordLama,
+    passwordBaru,
+    konfirmasiPassword,
+    formSnapshot,
+  ]);
 
   useEffect(() => {
     if (profil) {
@@ -183,12 +238,7 @@ export default function ProfilPelangganPage() {
           <span>{suksesPesan}</span>
         </div>
       )}
-      {errorPesan && (
-        <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorPesan}</span>
-        </div>
-      )}
+      <StickyErrorBanner message={errorPesan} onClose={() => setErrorPesan('')} />
 
       {/* Bagian 1: Data Diri */}
       <div className="p-6 sm:p-8 rounded-3xl bg-white border border-tertiary-dark shadow-sm space-y-5">

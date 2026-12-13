@@ -11,7 +11,6 @@ import {
   Trash2,
   Printer,
   CheckCircle2,
-  AlertCircle,
   Truck,
   Store,
 } from 'lucide-react';
@@ -19,6 +18,7 @@ import { fetcher, apiRequest } from '@/lib/api';
 import { formatRupiah, hanyaAngka } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
 import { StrukTransaksi } from '@/components/kasir/StrukTransaksi';
 
 interface KasirItem {
@@ -79,6 +79,7 @@ function KasirPOSContent() {
   const [idMetode, setIdMetode] = useState<number>(3);
   const [nominalBayar, setNominalBayar] = useState<number | string>('');
   const sudahSyncMetodeRef = useRef<string | null>(null);
+  const errorInputSnapshotRef = useRef<string | null>(null);
 
   // Sinkronkan metode pembayaran: ikuti pilihan pelanggan pada pesanan masuk, atau default ke Tunai
   useEffect(() => {
@@ -140,6 +141,12 @@ function KasirPOSContent() {
         setOngkir(Number(pesananData.biayaPengiriman));
       }
 
+      if (pesananData.status === 'Kedaluwarsa') {
+        setErrorPesan(
+          `Pesanan #${pesananData.kodePesanan || idPesananParam} sudah kedaluwarsa (melebihi 1 jam tanpa konfirmasi), sehingga stok reservasi telah dikembalikan ke toko.`
+        );
+      }
+
       if (pesananData.items) {
         const mapped: KasirItem[] = pesananData.items.map((i: any) => ({
           idProduk: i.idProduk,
@@ -153,6 +160,37 @@ function KasirPOSContent() {
       }
     }
   }, [pesananData, idPesananParam]);
+
+  // Sinkronkan stokTersedia item kasir mengikuti data produk terbaru tanpa mereset kuantitas
+  useEffect(() => {
+    if (!produkList || produkList.length === 0) return;
+    setKasirItems((prev) => {
+      if (prev.length === 0) return prev;
+      let berubah = false;
+      const next = prev.map((item) => {
+        const produkCocok = produkList.find(
+          (p: any) => Number(p.idVarian || p.idProduk) === Number(item.idVarian || item.idProduk)
+        );
+        if (!produkCocok || produkCocok.stok === undefined || produkCocok.stok === null) {
+          return item;
+        }
+        const reservedItem = pesananData?.items?.find(
+          (pi: any) => Number(pi.idVarian || pi.idProduk) === Number(item.idVarian || item.idProduk)
+        );
+        const stokReservasi =
+          idPesananParam && pesananData?.status === 'Baru' && reservedItem
+            ? Number(reservedItem.kuantitas || 0)
+            : 0;
+        const maxStok = Math.max(0, Number(produkCocok.stok) + stokReservasi);
+        if (item.stokTersedia !== maxStok) {
+          berubah = true;
+          return { ...item, stokTersedia: maxStok };
+        }
+        return item;
+      });
+      return berubah ? next : prev;
+    });
+  }, [produkList, pesananData, idPesananParam]);
 
   // Kalkulasi Total
   const subtotal = kasirItems.reduce((acc, item) => acc + item.harga * item.kuantitas, 0);
@@ -175,6 +213,69 @@ function KasirPOSContent() {
   const isTunai = selectedMetode
     ? selectedMetode.Nama_Metode?.toLowerCase().includes('tunai')
     : Number(idMetode) === 1 || Number(idMetode) === 3;
+
+  const inputSnapshot = JSON.stringify({
+    items: kasirItems.map((i) => `${i.idVarian}:${i.kuantitas}`),
+    idMetode,
+    nominalBayar: String(nominalBayar),
+    metodeSerah,
+    teleponPenerima,
+    namaPenerima,
+    alamatTujuan,
+    kotaTujuan,
+    ongkir,
+    jenisDiskon,
+    nilaiDiskon,
+  });
+
+  // Otomatis hilangkan pesan error ketika pengguna sudah memperbaiki penyebabnya
+  useEffect(() => {
+    if (!errorPesan) {
+      errorInputSnapshotRef.current = null;
+      return;
+    }
+
+    if (errorPesan.includes('sudah kedaluwarsa')) {
+      return;
+    }
+
+    if (errorPesan.includes('Keranjang kasir masih kosong')) {
+      if (kasirItems.length > 0) setErrorPesan('');
+      return;
+    }
+
+    if (errorPesan.includes('ERR-KSR-01') || errorPesan.includes('Nominal pembayaran tunai kurang')) {
+      if (!isTunai || (bayarAngka >= grandTotal && kasirItems.length > 0)) {
+        setErrorPesan('');
+      }
+      return;
+    }
+
+    if (errorPesan.includes('No. WhatsApp penerima')) {
+      if (metodeSerah !== 'Kirim' || /^\d{8,20}$/.test(teleponPenerima.trim())) {
+        setErrorPesan('');
+      }
+      return;
+    }
+
+    if (errorInputSnapshotRef.current === null) {
+      errorInputSnapshotRef.current = inputSnapshot;
+      return;
+    }
+
+    if (errorInputSnapshotRef.current !== inputSnapshot) {
+      setErrorPesan('');
+    }
+  }, [
+    errorPesan,
+    kasirItems.length,
+    isTunai,
+    bayarAngka,
+    grandTotal,
+    metodeSerah,
+    teleponPenerima,
+    inputSnapshot,
+  ]);
 
   // Tambah item produk ke keranjang kasir
   const handleTambahItem = (p: any) => {
@@ -330,12 +431,7 @@ function KasirPOSContent() {
         )}
       </div>
 
-      {errorPesan && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorPesan}</span>
-        </div>
-      )}
+      <StickyErrorBanner message={errorPesan} onClose={() => setErrorPesan('')} />
 
       {/* Layout 2 Panel Sesuai PRD SCR-09 */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

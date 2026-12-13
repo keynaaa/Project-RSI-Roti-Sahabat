@@ -1,6 +1,6 @@
 import { prisma } from '../db';
 import { PenjualanRepository } from '../repositories/PenjualanRepository';
-import { PersediaanRepository } from '../repositories/PersediaanRepository';
+import { PersediaanRepository, lepaskanReservasiKedaluwarsa } from '../repositories/PersediaanRepository';
 import { PesananRepository } from '../repositories/PesananRepository';
 import { PengirimanRepository } from '../repositories/PengirimanRepository';
 import { AuditRepository } from '../repositories/AuditRepository';
@@ -46,6 +46,8 @@ export class TransaksiService {
     if (!input.items || input.items.length === 0) {
       throw new ValidasiError("ERR-TRX-02", "Daftar item transaksi tidak boleh kosong");
     }
+
+    await lepaskanReservasiKedaluwarsa();
 
     const defaultCabangId = Number(process.env.DEFAULT_CABANG_ID) || 1;
 
@@ -136,21 +138,48 @@ export class TransaksiService {
       const hasil = await prisma.$transaction(
         async (tx) => {
           // A. Verifikasi status pesanan jika berasal dari pesanan (harus 'Baru')
+          const reservedMap = new Map<number, number>();
           if (input.idPesanan) {
             const pesanan = await tx.pesanan.findUnique({
               where: { Id_Pesanan: input.idPesanan },
+              include: {
+                DetailPesanan: { orderBy: { Id_Varian: 'asc' } },
+              },
             });
             if (!pesanan) {
               throw new TidakDitemukanError("ERR-ORD-02", "Pesanan asal tidak ditemukan");
             }
+            if (pesanan.Status_Pesanan === 'Kedaluwarsa') {
+              throw new KonflikError(
+                "ERR-ORD-03",
+                "Pesanan sudah kedaluwarsa karena melewati batas waktu konfirmasi 1 jam"
+              );
+            }
             if (pesanan.Status_Pesanan !== 'Baru') {
               throw new KonflikError("ERR-ORD-03", `Pesanan sudah diproses dengan status: ${pesanan.Status_Pesanan}`);
             }
+            for (const d of pesanan.DetailPesanan) {
+              reservedMap.set(d.Id_Varian, (reservedMap.get(d.Id_Varian) || 0) + d.Jumlah_Pesanan);
+            }
           }
 
-          // B. Cek dan kurangi stok atomik terurut
+          // B. Konfirmasi reservasi & kurangi stok atomik terurut
           for (const item of urutkanItem) {
-            await this.persediaanRepo.kurangi(tx, item.idVarian, item.qty);
+            const reservedQty = reservedMap.get(item.idVarian) || 0;
+            const konfirmasiQty = Math.min(item.qty, reservedQty);
+            const extraQty = item.qty - konfirmasiQty;
+            const releaseQty = reservedQty - konfirmasiQty;
+
+            if (konfirmasiQty > 0) {
+              await this.persediaanRepo.konfirmasiReservasi(tx, item.idVarian, konfirmasiQty);
+            }
+            if (extraQty > 0) {
+              await this.persediaanRepo.kurangi(tx, item.idVarian, extraQty);
+            }
+            if (releaseQty > 0) {
+              await this.persediaanRepo.lepasReservasi(tx, item.idVarian, releaseQty);
+            }
+            reservedMap.delete(item.idVarian);
 
             // Ambil persediaan untuk referensi riwayat stok
             const persediaan = await tx.persediaan.findFirst({
@@ -158,8 +187,8 @@ export class TransaksiService {
             });
 
             if (persediaan) {
-              const stokSebelum = Number(persediaan.Stok_Tersedia) + item.qty;
               const stokSesudah = Number(persediaan.Stok_Tersedia);
+              const stokSebelum = stokSesudah + item.qty;
 
               await tx.riwayatStok.create({
                 data: {
@@ -173,6 +202,13 @@ export class TransaksiService {
                   Keterangan: `Penjualan ${kodePenjualan}`,
                 },
               });
+            }
+          }
+
+          // Lepaskan sisa reservasi item pesanan yang dihapus kasir dari keranjang POS
+          for (const [idVarianSisa, qtySisa] of reservedMap.entries()) {
+            if (qtySisa > 0) {
+              await this.persediaanRepo.lepasReservasi(tx, idVarianSisa, qtySisa);
             }
           }
 
@@ -342,12 +378,12 @@ export class TransaksiService {
         }
       }
 
-      // 3. Kembalikan status pesanan asal menjadi 'Baru' jika ada
+      // 3. Tandai pesanan asal sebagai 'Dibatalkan' jika ada
       if (penjualan.Id_Pesanan) {
         await tx.pesanan.update({
           where: { Id_Pesanan: penjualan.Id_Pesanan },
           data: {
-            Status_Pesanan: 'Baru',
+            Status_Pesanan: 'Dibatalkan',
             Tanggal_Diubah: new Date(),
           },
         });

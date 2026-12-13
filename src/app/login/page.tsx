@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -11,7 +11,6 @@ import {
   Mail,
   Phone,
   ArrowLeft,
-  AlertCircle,
   CheckCircle2,
   KeyRound,
 } from 'lucide-react';
@@ -19,6 +18,7 @@ import { apiRequest } from '@/lib/api';
 import { hanyaAngka } from '@/lib/utils';
 import { useAuthStore } from '@/store/useAuthStore';
 import { Button } from '@/components/ui/Button';
+import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -52,6 +52,75 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [errorPesan, setErrorPesan] = useState('');
   const [suksesPesan, setSuksesPesan] = useState('');
+  const errorSnapshotRef = useRef<string | null>(null);
+
+  const authFormSnapshot = JSON.stringify({
+    mode,
+    identifier,
+    password,
+    namaLengkap,
+    regNoTelp,
+    regEmail,
+    regPassword,
+    resetEmail,
+    resetStep,
+    resetOtp,
+    resetPasswordBaru,
+  });
+
+  useEffect(() => {
+    if (!errorPesan) {
+      errorSnapshotRef.current = null;
+      return;
+    }
+
+    if (errorPesan.includes('Email/username dan kata sandi wajib')) {
+      if (identifier.trim() && password.trim()) setErrorPesan('');
+      return;
+    }
+    if (errorPesan.includes('Nama lengkap, nomor telepon, email')) {
+      if (namaLengkap.trim() && regNoTelp.trim() && regEmail.trim() && regPassword.trim()) {
+        setErrorPesan('');
+      }
+      return;
+    }
+    if (errorPesan.includes('Nomor telepon wajib berupa angka')) {
+      if (/^\d{8,20}$/.test(regNoTelp.trim())) setErrorPesan('');
+      return;
+    }
+    if (errorPesan === 'Kata sandi minimal 6 karakter.') {
+      if (regPassword.trim().length >= 6) setErrorPesan('');
+      return;
+    }
+    if (errorPesan.includes('Masukkan alamat email akun')) {
+      if (resetEmail.trim()) setErrorPesan('');
+      return;
+    }
+    if (errorPesan.includes('Masukkan kode konfirmasi email')) {
+      if (resetOtp.trim() && resetPasswordBaru.trim().length >= 6) setErrorPesan('');
+      return;
+    }
+
+    if (errorSnapshotRef.current === null) {
+      errorSnapshotRef.current = authFormSnapshot;
+      return;
+    }
+    if (errorSnapshotRef.current !== authFormSnapshot) {
+      setErrorPesan('');
+    }
+  }, [
+    errorPesan,
+    identifier,
+    password,
+    namaLengkap,
+    regNoTelp,
+    regEmail,
+    regPassword,
+    resetEmail,
+    resetOtp,
+    resetPasswordBaru,
+    authFormSnapshot,
+  ]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -340,12 +409,7 @@ export default function LoginPage() {
         )}
 
         {/* Area Pesan Galat */}
-        {errorPesan && (
-          <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{errorPesan}</span>
-          </div>
-        )}
+        <StickyErrorBanner message={errorPesan} onClose={() => setErrorPesan('')} />
 
         {mode === 'login' && (
           <form onSubmit={handleLogin} className="space-y-4">

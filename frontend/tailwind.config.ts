@@ -11,7 +11,7 @@ const config: Config = {
     extend: {
       colors: {
         primary: {
-          DEFAULT: '#6B2868', // Deep Purple - warna utama (judul, tombol utama, menu aktif)
+          DEFAULT: '#6B2868',
           hover: '#571F54',
           foreground: '#FFFFFF',
         },

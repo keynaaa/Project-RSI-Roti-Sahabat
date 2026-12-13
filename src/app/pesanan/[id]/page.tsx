@@ -69,7 +69,12 @@ export default function PesananSuksesPage() {
 
         <div className="space-y-1">
           <span className="text-xs font-black uppercase tracking-wider text-neutral-muted">
-            Status: {pesanan.status || 'Baru'} (Menunggu Konfirmasi)
+            Status: {pesanan.status || 'Baru'}{' '}
+            {pesanan.status === 'Baru'
+              ? '(Menunggu Konfirmasi — Stok ditahan 1 jam)'
+              : pesanan.status === 'Kedaluwarsa'
+              ? '(Melewati batas konfirmasi 1 jam — Stok dikembalikan)'
+              : ''}
           </span>
           <h1 className="text-3xl sm:text-4xl font-black italic text-primary">
             Pesanan Berhasil Dibuat!
