@@ -23,7 +23,6 @@ export default function DaftarProdukAdminPage() {
 
   // State untuk kelola / tambah stok
   const [produkStok, setProdukStok] = useState<any>(null);
-  const [modeStok, setModeStok] = useState<'tambah' | 'atur'>('tambah');
   const [inputJumlahStok, setInputJumlahStok] = useState<number | string>('');
   const [keteranganStok, setKeteranganStok] = useState('');
   const [loadingStok, setLoadingStok] = useState(false);
@@ -33,14 +32,10 @@ export default function DaftarProdukAdminPage() {
   useEffect(() => {
     if (!pesanStokError) return;
     const jumlah = Number(inputJumlahStok);
-    if (
-      inputJumlahStok !== '' &&
-      !isNaN(jumlah) &&
-      ((modeStok === 'tambah' && jumlah > 0) || (modeStok === 'atur' && jumlah >= 0))
-    ) {
+    if (inputJumlahStok !== '' && Number.isInteger(jumlah) && jumlah >= 0) {
       setPesanStokError('');
     }
-  }, [pesanStokError, inputJumlahStok, modeStok]);
+  }, [pesanStokError, inputJumlahStok]);
 
   useEffect(() => {
     if (pesanGalat) {
@@ -90,12 +85,14 @@ export default function DaftarProdukAdminPage() {
   const handleSimpanStok = async () => {
     if (!produkStok) return;
     const jumlah = Number(inputJumlahStok);
-    if (isNaN(jumlah) || (modeStok === 'tambah' && jumlah <= 0) || (modeStok === 'atur' && jumlah < 0)) {
-      setPesanStokError('Harap masukkan angka jumlah stok yang valid.');
+    if (inputJumlahStok === '' || !Number.isInteger(jumlah) || jumlah < 0) {
+      setPesanStokError('Harap masukkan jumlah stok akhir berupa bilangan bulat, minimal 0.');
       return;
     }
 
-    const stokBaru = modeStok === 'tambah' ? (Number(produkStok.stok) || 0) + jumlah : jumlah;
+    const stokSebelum = Number(produkStok.stok) || 0;
+    const stokBaru = jumlah;
+    const selisih = stokBaru - stokSebelum;
     const targetVarianId = produkStok.idVarian || produkStok.idProduk;
 
     setLoadingStok(true);
@@ -107,7 +104,13 @@ export default function DaftarProdukAdminPage() {
         method: 'PATCH',
         body: JSON.stringify({
           stokBaru,
-          keterangan: keteranganStok || (modeStok === 'tambah' ? `Penambahan stok (+${jumlah})` : 'Penyesuaian stok manual'),
+          keterangan: keteranganStok || (
+            selisih > 0
+              ? `Penambahan stok (+${selisih})`
+              : selisih < 0
+                ? `Koreksi stok (${selisih})`
+                : 'Penyesuaian stok manual'
+          ),
         }),
       });
 
@@ -247,8 +250,7 @@ export default function DaftarProdukAdminPage() {
                           type="button"
                           onClick={() => {
                             setProdukStok(p);
-                            setModeStok('tambah');
-                            setInputJumlahStok('');
+                            setInputJumlahStok(p.stok ?? 0);
                             setKeteranganStok('');
                             setPesanStokError('');
                             setPesanStokSukses('');
@@ -276,8 +278,7 @@ export default function DaftarProdukAdminPage() {
                             type="button"
                             onClick={() => {
                               setProdukStok(p);
-                              setModeStok('tambah');
-                              setInputJumlahStok('');
+                              setInputJumlahStok(p.stok ?? 0);
                               setKeteranganStok('');
                               setPesanStokError('');
                               setPesanStokSukses('');
@@ -377,7 +378,7 @@ export default function DaftarProdukAdminPage() {
       <Modal
         isOpen={!!produkStok}
         onClose={() => setProdukStok(null)}
-        title="Kelola & Tambah Stok Produk"
+        title="Atur Stok Produk"
       >
         <div className="space-y-4">
           <div className="p-3.5 bg-tertiary/50 rounded-2xl border border-tertiary-dark flex items-center justify-between">
@@ -391,47 +392,30 @@ export default function DaftarProdukAdminPage() {
             </div>
           </div>
 
-          {/* Mode Penyesuaian */}
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => { setModeStok('tambah'); setInputJumlahStok(''); }}
-              className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
-                modeStok === 'tambah'
-                  ? 'bg-primary text-white border-primary shadow-sm'
-                  : 'bg-tertiary text-neutral border-tertiary-dark'
-              }`}
-            >
-              + Tambah Jumlah Stok
-            </button>
-            <button
-              type="button"
-              onClick={() => { setModeStok('atur'); setInputJumlahStok(produkStok?.stok ?? 0); }}
-              className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
-                modeStok === 'atur'
-                  ? 'bg-primary text-white border-primary shadow-sm'
-                  : 'bg-tertiary text-neutral border-tertiary-dark'
-              }`}
-            >
-              Atur Ulang Total Stok
-            </button>
-          </div>
-
           <div>
             <label className="text-xs font-bold text-neutral block mb-1">
-              {modeStok === 'tambah' ? 'Jumlah Stok Tambahan (Buah) *' : 'Jumlah Stok Fisik Baru (Buah) *'}
+              Jumlah Stok Fisik Saat Ini (Buah) *
             </label>
             <input
               type="number"
-              min={modeStok === 'tambah' ? 1 : 0}
-              placeholder={modeStok === 'tambah' ? 'Contoh: 10' : 'Contoh: 30'}
+              min={0}
+              step={1}
+              placeholder="Contoh: 30"
               value={inputJumlahStok}
               onChange={(e) => setInputJumlahStok(e.target.value)}
               className="w-full px-4 py-2.5 rounded-xl border border-tertiary-dark text-sm font-bold focus:ring-1 focus:ring-primary focus:outline-none"
             />
-            {modeStok === 'tambah' && inputJumlahStok && Number(inputJumlahStok) > 0 && (
-              <p className="text-[11px] text-emerald-600 font-semibold mt-1">
-                Stok akhir akan menjadi: {(Number(produkStok?.stok) || 0) + Number(inputJumlahStok)} buah
+            {inputJumlahStok !== '' && Number.isInteger(Number(inputJumlahStok)) && Number(inputJumlahStok) >= 0 && (
+              <p className={`text-[11px] font-semibold mt-1 ${
+                Number(inputJumlahStok) < (Number(produkStok?.stok) || 0)
+                  ? 'text-amber-600'
+                  : 'text-emerald-600'
+              }`}>
+                {Number(inputJumlahStok) > (Number(produkStok?.stok) || 0)
+                  ? `Stok akan bertambah ${Number(inputJumlahStok) - (Number(produkStok?.stok) || 0)} buah`
+                  : Number(inputJumlahStok) < (Number(produkStok?.stok) || 0)
+                    ? `Stok akan berkurang ${(Number(produkStok?.stok) || 0) - Number(inputJumlahStok)} buah`
+                    : 'Jumlah sama dengan stok saat ini'}
               </p>
             )}
           </div>
