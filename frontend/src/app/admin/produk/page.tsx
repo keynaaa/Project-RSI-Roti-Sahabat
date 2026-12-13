@@ -1,15 +1,16 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import useSWR from 'swr';
 import Image from 'next/image';
-import { Plus, Search, Edit3, DollarSign, Trash2, AlertCircle, PackagePlus } from 'lucide-react';
+import { Plus, Search, Edit3, DollarSign, Trash2, PackagePlus } from 'lucide-react';
 import { fetcher, apiRequest } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { formatRupiah } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
 
 export default function DaftarProdukAdminPage() {
   const { user } = useAuthStore();
@@ -28,6 +29,25 @@ export default function DaftarProdukAdminPage() {
   const [loadingStok, setLoadingStok] = useState(false);
   const [pesanStokError, setPesanStokError] = useState('');
   const [pesanStokSukses, setPesanStokSukses] = useState('');
+
+  useEffect(() => {
+    if (!pesanStokError) return;
+    const jumlah = Number(inputJumlahStok);
+    if (
+      inputJumlahStok !== '' &&
+      !isNaN(jumlah) &&
+      ((modeStok === 'tambah' && jumlah > 0) || (modeStok === 'atur' && jumlah >= 0))
+    ) {
+      setPesanStokError('');
+    }
+  }, [pesanStokError, inputJumlahStok, modeStok]);
+
+  useEffect(() => {
+    if (pesanGalat) {
+      setPesanGalat('');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, selectedCat]);
 
   // Fetch daftar produk admin
   const { data: produkData, isLoading, mutate } = useSWR<any>('/api/admin/produk', fetcher, {
@@ -126,12 +146,7 @@ export default function DaftarProdukAdminPage() {
         </Link>
       </div>
 
-      {pesanGalat && (
-        <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{pesanGalat}</span>
-        </div>
-      )}
+      <StickyErrorBanner message={pesanGalat} onClose={() => setPesanGalat('')} />
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-3xl bg-white border border-tertiary-dark">

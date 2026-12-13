@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import useSWR from 'swr';
-import { Printer, AlertOctagon, Search, Eye, AlertCircle, XCircle, RotateCw } from 'lucide-react';
+import { Printer, AlertOctagon, Search, Eye, XCircle, RotateCw } from 'lucide-react';
 import { fetcher, apiRequest } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { formatRupiah, formatTanggal } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
 import { StrukTransaksi } from '@/components/kasir/StrukTransaksi';
 
 export default function RiwayatTransaksiAdminPage() {
@@ -46,6 +47,11 @@ export default function RiwayatTransaksiAdminPage() {
     keepPreviousData: true,
     revalidateOnFocus: true,
   });
+
+  useEffect(() => {
+    if (errorPesan) setErrorPesan('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, filterTanggal, batalModal]);
 
   const filtered = transaksiList
     ? transaksiList.filter((t: any) => {
@@ -99,12 +105,7 @@ export default function RiwayatTransaksiAdminPage() {
         </p>
       </div>
 
-      {errorPesan && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorPesan}</span>
-        </div>
-      )}
+      <StickyErrorBanner message={errorPesan} onClose={() => setErrorPesan('')} />
 
       {/* Filter Tanggal & Pencarian Sesuai PRD SCR-14 */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 p-4 rounded-3xl bg-white border border-tertiary-dark shadow-sm">

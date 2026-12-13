@@ -1,24 +1,42 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import useSWR from 'swr';
-import { ShieldCheck, Search, Filter, Clock } from 'lucide-react';
+import { Search, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
 import { fetcher } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { formatTanggal } from '@/lib/utils';
+import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
+
+const PAGE_SIZE = 50;
 
 export default function AuditLogAdminPage() {
   const { user } = useAuthStore();
   const [filterAksi, setFilterAksi] = useState('Semua');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
 
   const isOwnerUser = user?.peran === 'Owner' || user?.peran === 'Super Admin';
 
-  const { data: logList, isLoading } = useSWR<any[]>(
-    isOwnerUser ? '/api/admin/audit-log' : null,
-    fetcher,
-    { refreshInterval: 5000 }
-  );
+  useEffect(() => {
+    setPage(1);
+  }, [filterAksi, search]);
+
+  const apiUrl = useMemo(() => {
+    if (!isOwnerUser) return null;
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(PAGE_SIZE),
+    });
+    if (filterAksi !== 'Semua') params.set('aksi', filterAksi);
+    if (search.trim()) params.set('q', search.trim());
+    return `/api/admin/audit-log?${params.toString()}`;
+  }, [isOwnerUser, page, filterAksi, search]);
+
+  const { data, isLoading, error } = useSWR<any>(apiUrl, fetcher, {
+    refreshInterval: 5000,
+    keepPreviousData: true,
+  });
 
   if (user && !isOwnerUser) {
     return (
@@ -39,23 +57,32 @@ export default function AuditLogAdminPage() {
     'PRICE_CHANGED',
     'TRANSACTION_RECORDED',
     'TRANSACTION_CANCELLED',
+    'ORDER_DELETED',
     'ACCESS_DENIED',
   ];
 
-  const filtered = logList
-    ? logList.filter((l: any) => {
-        const aksi = l.aksi || l.jenisAktivitas || '';
-        const pengguna = l.namaPengguna || l.pengguna || '';
-        const detail = l.detail || l.deskripsi || '';
-        const matchAksi = filterAksi === 'Semua' || aksi === filterAksi;
-        const matchSearch =
-          !search ||
-          aksi.toLowerCase().includes(search.toLowerCase()) ||
-          pengguna.toLowerCase().includes(search.toLowerCase()) ||
-          detail.toLowerCase().includes(search.toLowerCase());
-        return matchAksi && matchSearch;
-      })
-    : [];
+  const logs: any[] = Array.isArray(data) ? data : data?.items || [];
+  const total: number = data?.total ?? logs.length;
+  const totalPages: number = data?.totalPages ?? Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  const startRow = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const endRow = Math.min(page * PAGE_SIZE, total);
+
+  const pageNumbers = useMemo(() => {
+    const pages: (number | 'ellipsis')[] = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+      return pages;
+    }
+    pages.push(1);
+    if (page > 3) pages.push('ellipsis');
+    const start = Math.max(2, page - 1);
+    const end = Math.min(totalPages - 1, page + 1);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (page < totalPages - 2) pages.push('ellipsis');
+    pages.push(totalPages);
+    return pages;
+  }, [page, totalPages]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -65,6 +92,10 @@ export default function AuditLogAdminPage() {
           Pencatatan aktivitas login, perubahan harga, transaksi kasir, dan penolakan akses.
         </p>
       </div>
+
+      <StickyErrorBanner
+        message={error ? error.message || 'Gagal memuat catatan audit log' : ''}
+      />
 
       {/* Filter Jenis Aksi & Search Sesuai PRD SCR-17 */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-3xl bg-white border border-tertiary-dark">
@@ -116,12 +147,12 @@ export default function AuditLogAdminPage() {
                     Memuat catatan audit...
                   </td>
                 </tr>
-              ) : filtered.length > 0 ? (
-                filtered.map((l: any, idx: number) => {
+              ) : logs.length > 0 ? (
+                logs.map((l: any, idx: number) => {
                   const aksiStr = l.aksi || l.jenisAktivitas || 'AKTIVITAS';
                   const isDenied = aksiStr.includes('DENIED') || aksiStr.includes('FAILED');
                   return (
-                    <tr key={idx} className="hover:bg-tertiary/20">
+                    <tr key={l.idAudit ?? idx} className="hover:bg-tertiary/20">
                       <td className="py-3 px-6 text-neutral-muted whitespace-nowrap">
                         <span className="flex items-center gap-1.5">
                           <Clock className="w-3.5 h-3.5" />
@@ -164,6 +195,60 @@ export default function AuditLogAdminPage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination 50 Baris per Halaman */}
+        <div className="px-6 py-4 border-t border-tertiary-dark bg-tertiary/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <span className="text-neutral-muted font-medium">
+            {total > 0
+              ? `Menampilkan ${startRow}–${endRow} dari ${total} catatan (Halaman ${page} dari ${totalPages})`
+              : 'Menampilkan 0 catatan'}
+          </span>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              className="px-3 py-1.5 rounded-full border border-tertiary-dark bg-white text-neutral font-bold flex items-center gap-1 hover:bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>Sebelumnya</span>
+            </button>
+
+            <div className="flex items-center gap-1">
+              {pageNumbers.map((num, i) =>
+                num === 'ellipsis' ? (
+                  <span key={`e-${i}`} className="px-2 text-neutral-muted">
+                    ...
+                  </span>
+                ) : (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => setPage(num)}
+                    className={`w-8 h-8 rounded-full font-bold transition-all ${
+                      page === num
+                        ? 'bg-primary text-white shadow-sm'
+                        : 'bg-white border border-tertiary-dark text-neutral hover:bg-tertiary'
+                    }`}
+                  >
+                    {num}
+                  </button>
+                )
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages}
+              className="px-3 py-1.5 rounded-full border border-tertiary-dark bg-white text-neutral font-bold flex items-center gap-1 hover:bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              <span>Berikutnya</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </div>
     </div>

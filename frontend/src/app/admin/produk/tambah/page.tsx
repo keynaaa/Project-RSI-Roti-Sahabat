@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -8,10 +8,11 @@ import useSWR from 'swr';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { ArrowLeft, Eye, Save, AlertCircle, UploadCloud, CheckCircle2, Loader2, Image as ImageIcon } from 'lucide-react';
+import { ArrowLeft, Eye, Save, UploadCloud, CheckCircle2, Loader2, Image as ImageIcon } from 'lucide-react';
 import { fetcher, apiRequest } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
 import { formatRupiah } from '@/lib/utils';
 
 const produkSchema = z.object({
@@ -75,6 +76,22 @@ export default function TambahProdukPage() {
 
   const formValues = watch();
   const charCount = (formValues.deskripsi || '').length;
+  const errorSnapshotRef = useRef<string | null>(null);
+  const formSnapshot = JSON.stringify(formValues);
+
+  useEffect(() => {
+    if (!errorPesan) {
+      errorSnapshotRef.current = null;
+      return;
+    }
+    if (errorSnapshotRef.current === null) {
+      errorSnapshotRef.current = formSnapshot;
+      return;
+    }
+    if (errorSnapshotRef.current !== formSnapshot) {
+      setErrorPesan('');
+    }
+  }, [errorPesan, formSnapshot]);
 
   const handleUploadFoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -171,12 +188,7 @@ export default function TambahProdukPage() {
         </div>
       </div>
 
-      {errorPesan && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorPesan}</span>
-        </div>
-      )}
+      <StickyErrorBanner message={errorPesan} onClose={() => setErrorPesan('')} />
 
       {/* Formulir 2 Kolom sesuai PRD SCR-05 */}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">

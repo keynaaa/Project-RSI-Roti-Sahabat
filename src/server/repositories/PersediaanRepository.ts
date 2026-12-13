@@ -2,6 +2,72 @@ import { prisma } from '../db';
 import { Prisma } from '@prisma/client';
 import { StokTidakCukupError } from '../errors/AppError';
 
+export const DURASI_RESERVASI_MS = 60 * 60 * 1000; // 1 jam
+
+let inflightRelease: Promise<number> | null = null;
+
+/**
+ * Melepaskan reservasi stok untuk pesanan berstatus 'Baru' yang belum
+ * dikonfirmasi admin lebih dari 1 jam, lalu menandainya 'Kedaluwarsa'.
+ */
+export async function lepaskanReservasiKedaluwarsa(): Promise<number> {
+  if (inflightRelease) return inflightRelease;
+
+  inflightRelease = (async () => {
+    const batasWaktu = new Date(Date.now() - DURASI_RESERVASI_MS);
+    const kandidat = await prisma.pesanan.findMany({
+      where: {
+        Status_Pesanan: 'Baru',
+        Tanggal_Pesanan: { lte: batasWaktu },
+        Penjualan: { none: {} },
+      },
+      select: { Id_Pesanan: true },
+    });
+
+    if (kandidat.length === 0) return 0;
+
+    const repo = new PersediaanRepository();
+    let dilepas = 0;
+
+    for (const psn of kandidat) {
+      await prisma.$transaction(async (tx) => {
+        const claimed = await tx.pesanan.updateMany({
+          where: {
+            Id_Pesanan: psn.Id_Pesanan,
+            Status_Pesanan: 'Baru',
+            Tanggal_Pesanan: { lte: batasWaktu },
+            Penjualan: { none: {} },
+          },
+          data: {
+            Status_Pesanan: 'Kedaluwarsa',
+            Tanggal_Diubah: new Date(),
+          },
+        });
+
+        if (claimed.count === 0) return;
+
+        const details = await tx.detailPesanan.findMany({
+          where: { Id_Pesanan: psn.Id_Pesanan },
+          orderBy: { Id_Varian: 'asc' },
+        });
+
+        for (const d of details) {
+          await repo.lepasReservasi(tx, d.Id_Varian, d.Jumlah_Pesanan);
+        }
+        dilepas += 1;
+      });
+    }
+
+    return dilepas;
+  })();
+
+  try {
+    return await inflightRelease;
+  } finally {
+    inflightRelease = null;
+  }
+}
+
 export class PersediaanRepository {
   async ambilBerdasarkanVarian(idVarian: number, tx?: Prisma.TransactionClient) {
     const client = tx || prisma;
@@ -43,6 +109,58 @@ export class PersediaanRepository {
     }
   }
 
+  async pesanSementara(
+    tx: Prisma.TransactionClient,
+    idVarian: number,
+    qty: number
+  ) {
+    const result = await tx.$executeRaw`
+      UPDATE dbo.PERSEDIAAN
+      SET Stok_Tersedia = Stok_Tersedia - ${qty},
+          Stok_Dipesan = ISNULL(Stok_Dipesan, 0) + ${qty},
+          Tanggal_Diubah = SYSDATETIME()
+      WHERE Id_Varian = ${idVarian} AND Stok_Tersedia >= ${qty}
+    `;
+
+    if (result === 0) {
+      const cur = await tx.persediaan.findFirst({
+        where: { Id_Varian: idVarian },
+        include: { VarianProduk: { include: { Produk: true } } },
+      });
+      const nama = cur?.VarianProduk?.Produk?.Nama_Produk;
+      const sisa = cur ? Number(cur.Stok_Tersedia) : 0;
+      throw new StokTidakCukupError(idVarian, nama, sisa);
+    }
+  }
+
+  async lepasReservasi(
+    tx: Prisma.TransactionClient,
+    idVarian: number,
+    qty: number
+  ) {
+    await tx.$executeRaw`
+      UPDATE dbo.PERSEDIAAN
+      SET Stok_Tersedia = Stok_Tersedia + ${qty},
+          Stok_Dipesan = CASE WHEN ISNULL(Stok_Dipesan, 0) >= ${qty} THEN ISNULL(Stok_Dipesan, 0) - ${qty} ELSE 0 END,
+          Tanggal_Diubah = SYSDATETIME()
+      WHERE Id_Varian = ${idVarian}
+    `;
+  }
+
+  async konfirmasiReservasi(
+    tx: Prisma.TransactionClient,
+    idVarian: number,
+    qty: number
+  ) {
+    await tx.$executeRaw`
+      UPDATE dbo.PERSEDIAAN
+      SET Jumlah_Stok = CASE WHEN ISNULL(Jumlah_Stok, 0) >= ${qty} THEN ISNULL(Jumlah_Stok, 0) - ${qty} ELSE 0 END,
+          Stok_Dipesan = CASE WHEN ISNULL(Stok_Dipesan, 0) >= ${qty} THEN ISNULL(Stok_Dipesan, 0) - ${qty} ELSE 0 END,
+          Tanggal_Diubah = SYSDATETIME()
+      WHERE Id_Varian = ${idVarian}
+    `;
+  }
+
   async tambah(
     tx: Prisma.TransactionClient,
     idVarian: number,
@@ -65,7 +183,7 @@ export class PersediaanRepository {
     await tx.$executeRaw`
       UPDATE dbo.PERSEDIAAN
       SET Stok_Tersedia = ${stokBaru},
-          Jumlah_Stok = ${stokBaru},
+          Jumlah_Stok = ${stokBaru} + ISNULL(Stok_Dipesan, 0),
           Tanggal_Diubah = SYSDATETIME()
       WHERE Id_Varian = ${idVarian}
     `;

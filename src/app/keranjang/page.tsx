@@ -1,23 +1,31 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import useSWR from 'swr';
-import { Trash2, Minus, Plus, ShoppingBag, ArrowRight, Store, Truck, AlertCircle, Wallet } from 'lucide-react';
+import { Trash2, Minus, Plus, ShoppingBag, ArrowRight, Store, Truck, AlertTriangle, Wallet } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { formatRupiah, hanyaAngka } from '@/lib/utils';
 import { apiRequest, fetcher } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
 
 export default function KeranjangPage() {
   const router = useRouter();
   const { user, hasHydrated } = useAuthStore();
-  const { items, kurangiItem, ubahKuantitas, hapusItem, kosongkanKeranjang, hitungTotal } =
-    useCartStore();
+  const {
+    items,
+    kurangiItem,
+    ubahKuantitas,
+    perbaruiStokItem,
+    hapusItem,
+    kosongkanKeranjang,
+    hitungTotal,
+  } = useCartStore();
 
   const [metodeSerah, setMetodeSerah] = useState<'Ambil di toko' | 'Kirim'>('Ambil di toko');
   const [metodePembayaran, setMetodePembayaran] = useState<string>('Transfer Bank');
@@ -41,6 +49,117 @@ export default function KeranjangPage() {
 
   const { data: profilUser } = useSWR<any>(user ? '/api/profil' : null, fetcher);
   const { data: daftarMetode } = useSWR<any[]>(user ? '/api/metode-pembayaran' : null, fetcher);
+
+  const cekKey =
+    user && items.length > 0
+      ? `/api/keranjang/cek?v=${items.map((i) => `${i.idVarian}:${i.kuantitas}`).join(',')}`
+      : null;
+
+  const { data: cekStokData, mutate: mutateCekStok } = useSWR<any>(
+    cekKey,
+    async () => {
+      const res = await apiRequest('/api/keranjang/cek', {
+        method: 'POST',
+        body: JSON.stringify({
+          items: items.map((i) => ({
+            idVarian: Number(i.idVarian || i.idProduk),
+            qty: Number(i.kuantitas),
+          })),
+        }),
+      });
+      return res.data;
+    },
+    { refreshInterval: 5000, revalidateOnFocus: true }
+  );
+
+  useEffect(() => {
+    if (!cekStokData?.items) return;
+    const mapBaru: Record<number, number> = {};
+    for (const s of cekStokData.items) {
+      mapBaru[Number(s.idVarian)] = Number(s.stokTersedia);
+    }
+    perbaruiStokItem(mapBaru);
+  }, [cekStokData, perbaruiStokItem]);
+
+  const stokInfoMap = useMemo(() => {
+    const map = new Map<number, any>();
+    if (cekStokData?.items) {
+      for (const s of cekStokData.items) {
+        map.set(Number(s.idVarian), s);
+      }
+    }
+    return map;
+  }, [cekStokData]);
+
+  const itemBermasalah = useMemo(() => {
+    return items
+      .map((item) => {
+        const info = stokInfoMap.get(Number(item.idVarian || item.idProduk));
+        const stokToko = info ? Number(info.stokTersedia) : Number(item.stokTersedia ?? 0);
+        const habis = stokToko <= 0;
+        const kurang = !habis && item.kuantitas > stokToko;
+        return { item, stokToko, habis, kurang };
+      })
+      .filter((x) => x.habis || x.kurang);
+  }, [items, stokInfoMap]);
+
+  const adaStokBermasalah = itemBermasalah.length > 0;
+  const errorSnapshotRef = useRef<string | null>(null);
+  const formSnapshot = JSON.stringify({
+    items: items.map((i) => `${i.idVarian}:${i.kuantitas}`),
+    metodeSerah,
+    namaPenerima,
+    teleponPenerima,
+    alamatLengkap,
+    kotaTujuan,
+    metodePembayaran,
+  });
+
+  useEffect(() => {
+    if (!errorPesan) {
+      errorSnapshotRef.current = null;
+      return;
+    }
+
+    if (errorPesan.includes('produk bermasalah') || errorPesan.includes('melebihi stok')) {
+      if (!adaStokBermasalah) setErrorPesan('');
+      return;
+    }
+
+    if (errorPesan.includes('nama penerima')) {
+      if (
+        metodeSerah !== 'Kirim' ||
+        (namaPenerima.trim() && teleponPenerima.trim() && alamatLengkap.trim())
+      ) {
+        setErrorPesan('');
+      }
+      return;
+    }
+
+    if (errorPesan.includes('WhatsApp')) {
+      if (metodeSerah !== 'Kirim' || /^\d{8,20}$/.test(teleponPenerima.trim())) {
+        setErrorPesan('');
+      }
+      return;
+    }
+
+    if (errorSnapshotRef.current === null) {
+      errorSnapshotRef.current = formSnapshot;
+      return;
+    }
+
+    if (errorSnapshotRef.current !== formSnapshot) {
+      setErrorPesan('');
+    }
+  }, [
+    errorPesan,
+    adaStokBermasalah,
+    metodeSerah,
+    namaPenerima,
+    teleponPenerima,
+    alamatLengkap,
+    formSnapshot,
+  ]);
 
   useEffect(() => {
     if (profilUser) {
@@ -73,6 +192,13 @@ export default function KeranjangPage() {
   const handleBukaKonfirmasi = () => {
     setErrorPesan('');
     if (items.length === 0) return;
+
+    if (adaStokBermasalah) {
+      setErrorPesan(
+        'Beberapa produk di keranjang habis atau jumlahnya melebihi stok toko saat ini. Sesuaikan atau hapus produk bermasalah terlebih dahulu sebelum checkout.'
+      );
+      return;
+    }
 
     if (metodeSerah === 'Kirim') {
       if (!namaPenerima.trim() || !teleponPenerima.trim() || !alamatLengkap.trim()) {
@@ -125,6 +251,8 @@ export default function KeranjangPage() {
       }
     } catch (err: any) {
       setErrorPesan(err.message || 'Terjadi kesalahan sistem saat memproses pesanan.');
+      setIsModalOpen(false);
+      mutateCekStok();
     } finally {
       setIsLoading(false);
     }
@@ -160,81 +288,161 @@ export default function KeranjangPage() {
         </p>
       </div>
 
-      {errorPesan && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-2">
-          <AlertCircle className="w-5 h-5 shrink-0" />
-          <span>{errorPesan}</span>
+      <StickyErrorBanner message={errorPesan} onClose={() => setErrorPesan('')} />
+
+      {adaStokBermasalah && (
+        <div
+          role="alert"
+          className="sticky top-20 sm:top-24 z-30 p-4 rounded-2xl bg-amber-50/95 backdrop-blur-sm border border-amber-300 text-amber-900 text-xs sm:text-sm space-y-2 shadow-md"
+        >
+          <div className="flex items-center gap-2 font-bold">
+            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
+            <span>Perhatian Ketersediaan Stok di Toko</span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs">
+            {itemBermasalah.map(({ item, stokToko, habis }) => (
+              <li key={item.idVarian}>
+                <strong>{item.namaProduk}</strong>:{' '}
+                {habis ? (
+                  <span className="text-rose-700 font-semibold">
+                    Stok di toko sudah habis — produk tidak dapat di-checkout (silakan hapus dari keranjang atau pilih produk lain).
+                  </span>
+                ) : (
+                  <span>
+                    Stok di toko tersisa <strong>{stokToko} buah</strong>, lebih sedikit dari jumlah di keranjang Anda (<strong>{item.kuantitas} buah</strong>).
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         {/* Kolom Kiri: Daftar Item */}
         <div className="lg:col-span-2 space-y-4">
-          {items.map((item) => (
-            <div
-              key={item.idVarian}
-              className="p-4 sm:p-5 rounded-3xl bg-tertiary/40 border border-tertiary-dark flex items-center gap-4 hover:shadow-sm transition-shadow"
-            >
-              {/* Foto Item */}
-              <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-tertiary overflow-hidden shrink-0 border border-tertiary-dark">
-                {item.foto ? (
-                  <Image
-                    src={item.foto}
-                    alt={item.namaProduk}
-                    fill
-                    unoptimized
-                    className="object-cover"
-                    sizes="96px"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-3xl">🍞</div>
-                )}
-              </div>
+          {items.map((item) => {
+            const info = stokInfoMap.get(Number(item.idVarian || item.idProduk));
+            const stokToko = info ? Number(info.stokTersedia) : Number(item.stokTersedia ?? 0);
+            const isHabis = stokToko <= 0;
+            const isKurang = !isHabis && item.kuantitas > stokToko;
 
-              {/* Info Item */}
-              <div className="flex-1 min-w-0">
-                <h3 className="font-bold text-primary italic text-base sm:text-lg truncate">
-                  {item.namaProduk}
-                </h3>
-                <p className="text-xs text-neutral-muted">
-                  Harga: <strong className="text-neutral">{formatRupiah(item.harga)}</strong>
-                </p>
-                <p className="text-sm font-black text-neutral mt-1">
-                  Subtotal: {formatRupiah(item.harga * item.kuantitas)}
-                </p>
-              </div>
+            return (
+              <div
+                key={item.idVarian}
+                className={`p-4 sm:p-5 rounded-3xl border space-y-3 hover:shadow-sm transition-shadow ${
+                  isHabis
+                    ? 'bg-rose-50/70 border-rose-300'
+                    : isKurang
+                    ? 'bg-amber-50/70 border-amber-300'
+                    : 'bg-tertiary/40 border-tertiary-dark'
+                }`}
+              >
+                <div className="flex items-center gap-4">
+                  {/* Foto Item */}
+                  <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-tertiary overflow-hidden shrink-0 border border-tertiary-dark">
+                    {item.foto ? (
+                      <Image
+                        src={item.foto}
+                        alt={item.namaProduk}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                        sizes="96px"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-3xl">🍞</div>
+                    )}
+                  </div>
 
-              {/* Stepper & Hapus */}
-              <div className="flex flex-col sm:flex-row items-center gap-3">
-                <div className="flex items-center border border-tertiary-dark rounded-full bg-white p-1">
-                  <button
-                    onClick={() => kurangiItem(item.idVarian)}
-                    className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-tertiary text-neutral"
-                  >
-                    <Minus className="w-3.5 h-3.5" />
-                  </button>
-                  <span className="w-8 text-center text-xs font-bold text-neutral">
-                    {item.kuantitas}
-                  </span>
-                  <button
-                    onClick={() => ubahKuantitas(item.idVarian, item.kuantitas + 1)}
-                    disabled={item.kuantitas >= item.stokTersedia}
-                    className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-tertiary text-neutral disabled:opacity-30"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
+                  {/* Info Item */}
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-bold text-primary italic text-base sm:text-lg truncate">
+                      {item.namaProduk}
+                    </h3>
+                    <p className="text-xs text-neutral-muted">
+                      Harga: <strong className="text-neutral">{formatRupiah(item.harga)}</strong>
+                    </p>
+                    <p
+                      className={`text-[11px] font-semibold mt-0.5 ${
+                        isHabis ? 'text-rose-600' : isKurang ? 'text-amber-700' : 'text-emerald-700'
+                      }`}
+                    >
+                      {isHabis ? 'Stok di toko: Habis' : `Stok tersedia di toko: ${stokToko} buah`}
+                    </p>
+                    <p className="text-sm font-black text-neutral mt-1">
+                      Subtotal: {formatRupiah(item.harga * item.kuantitas)}
+                    </p>
+                  </div>
+
+                  {/* Stepper & Hapus */}
+                  <div className="flex flex-col sm:flex-row items-center gap-3">
+                    <div className="flex items-center border border-tertiary-dark rounded-full bg-white p-1">
+                      <button
+                        onClick={() => kurangiItem(item.idVarian)}
+                        className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-tertiary text-neutral"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="w-8 text-center text-xs font-bold text-neutral">
+                        {item.kuantitas}
+                      </span>
+                      <button
+                        onClick={() => ubahKuantitas(item.idVarian, item.kuantitas + 1, stokToko)}
+                        disabled={isHabis || item.kuantitas >= stokToko}
+                        className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-tertiary text-neutral disabled:opacity-30"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <button
+                      onClick={() => hapusItem(item.idVarian)}
+                      className="p-2 text-neutral-muted hover:text-rose-600 transition-colors"
+                      title="Hapus Item"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
 
-                <button
-                  onClick={() => hapusItem(item.idVarian)}
-                  className="p-2 text-neutral-muted hover:text-rose-600 transition-colors"
-                  title="Hapus Item"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {isHabis && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-rose-100/80 border border-rose-200 text-rose-800 text-xs">
+                    <span className="font-semibold">
+                      Stok di toko habis — produk ini tidak dapat di-checkout (hapus atau pilih produk lain).
+                    </span>
+                    <div className="flex items-center gap-3">
+                      <Link href="/katalog" className="font-bold underline text-primary hover:opacity-80">
+                        Pilih Produk Lain
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => hapusItem(item.idVarian)}
+                        className="font-bold underline hover:text-rose-950"
+                      >
+                        Hapus Produk
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {isKurang && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-100/80 border border-amber-200 text-amber-900 text-xs">
+                    <span className="font-semibold">
+                      Stok toko hanya {stokToko} buah (kurang dari {item.kuantitas} buah di keranjang).
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => ubahKuantitas(item.idVarian, stokToko, stokToko)}
+                      className="px-2.5 py-1 rounded-full bg-primary text-white font-bold hover:opacity-90"
+                    >
+                      Sesuaikan ke {stokToko} buah
+                    </button>
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
 
           <div className="flex justify-between items-center pt-2">
             <Link
@@ -421,9 +629,10 @@ export default function KeranjangPage() {
             variant="primary"
             size="lg"
             className="w-full gap-2 shadow-md"
+            disabled={adaStokBermasalah || isLoading}
             onClick={handleBukaKonfirmasi}
           >
-            <span>Buat Pesanan</span>
+            <span>{adaStokBermasalah ? 'Sesuaikan Stok untuk Checkout' : 'Buat Pesanan'}</span>
             <ArrowRight className="w-5 h-5" />
           </Button>
         </div>

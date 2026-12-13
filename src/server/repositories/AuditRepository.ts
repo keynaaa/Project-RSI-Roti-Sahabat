@@ -50,4 +50,52 @@ export class AuditRepository {
       },
     });
   }
+
+  async daftarPaginasi(filter?: {
+    page?: number;
+    limit?: number;
+    jenisAktivitas?: string;
+    cari?: string;
+  }) {
+    const limit = Math.max(1, Math.min(200, filter?.limit || 50));
+    const page = Math.max(1, filter?.page || 1);
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.AuditLogWhereInput = {};
+    if (filter?.jenisAktivitas && filter.jenisAktivitas !== 'Semua') {
+      where.Jenis_Aktivitas = filter.jenisAktivitas;
+    }
+    if (filter?.cari?.trim()) {
+      const q = filter.cari.trim();
+      where.OR = [
+        { Jenis_Aktivitas: { contains: q } },
+        { Deskripsi_Aktivitas: { contains: q } },
+        { Alamat_IP: { contains: q } },
+        { Pengguna: { Nama_Pengguna: { contains: q } } },
+      ];
+    }
+
+    const [total, items] = await Promise.all([
+      prisma.auditLog.count({ where }),
+      prisma.auditLog.findMany({
+        where,
+        orderBy: { Id_Audit_Log: 'desc' },
+        skip,
+        take: limit,
+        include: {
+          Pengguna: {
+            select: { Id_Pengguna: true, Nama_Pengguna: true, Username: true },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      items,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    };
+  }
 }

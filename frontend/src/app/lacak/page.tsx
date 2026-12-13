@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, Truck, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Search, Truck, Clock, CheckCircle2 } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { Button } from '@/components/ui/Button';
+import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
 
 export default function LacakPage() {
   const router = useRouter();
@@ -15,6 +16,25 @@ export default function LacakPage() {
   const [hasil, setHasil] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [errorPesan, setErrorPesan] = useState('');
+  const errorResiRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!errorPesan) {
+      errorResiRef.current = null;
+      return;
+    }
+    if (hasil) {
+      setErrorPesan('');
+      return;
+    }
+    if (errorResiRef.current === null) {
+      errorResiRef.current = resi;
+      return;
+    }
+    if (errorResiRef.current !== resi) {
+      setErrorPesan('');
+    }
+  }, [errorPesan, resi, hasil]);
 
   useEffect(() => {
     if (hasHydrated && !user) {
@@ -110,12 +130,7 @@ export default function LacakPage() {
       </div>
 
       {/* Pesan Galat */}
-      {errorPesan && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-2">
-          <AlertCircle className="w-5 h-5 shrink-0" />
-          <span>{errorPesan}</span>
-        </div>
-      )}
+      <StickyErrorBanner message={errorPesan} onClose={() => setErrorPesan('')} />
 
       {/* Hasil Pelacakan Garis Waktu */}
       {hasil && (

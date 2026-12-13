@@ -11,7 +11,6 @@ import {
   Trash2,
   Printer,
   CheckCircle2,
-  AlertCircle,
   Truck,
   Store,
 } from 'lucide-react';
@@ -19,6 +18,7 @@ import { fetcher, apiRequest } from '@/lib/api';
 import { formatRupiah, hanyaAngka } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
 import { StrukTransaksi } from '@/components/kasir/StrukTransaksi';
 
 interface KasirItem {
@@ -79,6 +79,7 @@ function KasirPOSContent() {
   const [idMetode, setIdMetode] = useState<number>(3);
   const [nominalBayar, setNominalBayar] = useState<number | string>('');
   const sudahSyncMetodeRef = useRef<string | null>(null);
+  const errorInputSnapshotRef = useRef<string | null>(null);
 
   // Sinkronkan metode pembayaran: ikuti pilihan pelanggan pada pesanan masuk, atau default ke Tunai
   useEffect(() => {
@@ -140,6 +141,12 @@ function KasirPOSContent() {
         setOngkir(Number(pesananData.biayaPengiriman));
       }
 
+      if (pesananData.status === 'Kedaluwarsa') {
+        setErrorPesan(
+          `Pesanan #${pesananData.kodePesanan || idPesananParam} sudah kedaluwarsa (melebihi 1 jam tanpa konfirmasi), sehingga stok reservasi telah dikembalikan ke toko.`
+        );
+      }
+
       if (pesananData.items) {
         const mapped: KasirItem[] = pesananData.items.map((i: any) => ({
           idProduk: i.idProduk,
@@ -153,6 +160,37 @@ function KasirPOSContent() {
       }
     }
   }, [pesananData, idPesananParam]);
+
+  // Sinkronkan stokTersedia item kasir mengikuti data produk terbaru tanpa mereset kuantitas
+  useEffect(() => {
+    if (!produkList || produkList.length === 0) return;
+    setKasirItems((prev) => {
+      if (prev.length === 0) return prev;
+      let berubah = false;
+      const next = prev.map((item) => {
+        const produkCocok = produkList.find(
+          (p: any) => Number(p.idVarian || p.idProduk) === Number(item.idVarian || item.idProduk)
+        );
+        if (!produkCocok || produkCocok.stok === undefined || produkCocok.stok === null) {
+          return item;
+        }
+        const reservedItem = pesananData?.items?.find(
+          (pi: any) => Number(pi.idVarian || pi.idProduk) === Number(item.idVarian || item.idProduk)
+        );
+        const stokReservasi =
+          idPesananParam && pesananData?.status === 'Baru' && reservedItem
+            ? Number(reservedItem.kuantitas || 0)
+            : 0;
+        const maxStok = Math.max(0, Number(produkCocok.stok) + stokReservasi);
+        if (item.stokTersedia !== maxStok) {
+          berubah = true;
+          return { ...item, stokTersedia: maxStok };
+        }
+        return item;
+      });
+      return berubah ? next : prev;
+    });
+  }, [produkList, pesananData, idPesananParam]);
 
   // Kalkulasi Total
   const subtotal = kasirItems.reduce((acc, item) => acc + item.harga * item.kuantitas, 0);
@@ -175,6 +213,69 @@ function KasirPOSContent() {
   const isTunai = selectedMetode
     ? selectedMetode.Nama_Metode?.toLowerCase().includes('tunai')
     : Number(idMetode) === 1 || Number(idMetode) === 3;
+
+  const inputSnapshot = JSON.stringify({
+    items: kasirItems.map((i) => `${i.idVarian}:${i.kuantitas}`),
+    idMetode,
+    nominalBayar: String(nominalBayar),
+    metodeSerah,
+    teleponPenerima,
+    namaPenerima,
+    alamatTujuan,
+    kotaTujuan,
+    ongkir,
+    jenisDiskon,
+    nilaiDiskon,
+  });
+
+  // Otomatis hilangkan pesan error ketika pengguna sudah memperbaiki penyebabnya
+  useEffect(() => {
+    if (!errorPesan) {
+      errorInputSnapshotRef.current = null;
+      return;
+    }
+
+    if (errorPesan.includes('sudah kedaluwarsa')) {
+      return;
+    }
+
+    if (errorPesan.includes('Keranjang kasir masih kosong')) {
+      if (kasirItems.length > 0) setErrorPesan('');
+      return;
+    }
+
+    if (errorPesan.includes('ERR-KSR-01') || errorPesan.includes('Nominal pembayaran tunai kurang')) {
+      if (!isTunai || (bayarAngka >= grandTotal && kasirItems.length > 0)) {
+        setErrorPesan('');
+      }
+      return;
+    }
+
+    if (errorPesan.includes('No. WhatsApp penerima')) {
+      if (metodeSerah !== 'Kirim' || /^\d{8,20}$/.test(teleponPenerima.trim())) {
+        setErrorPesan('');
+      }
+      return;
+    }
+
+    if (errorInputSnapshotRef.current === null) {
+      errorInputSnapshotRef.current = inputSnapshot;
+      return;
+    }
+
+    if (errorInputSnapshotRef.current !== inputSnapshot) {
+      setErrorPesan('');
+    }
+  }, [
+    errorPesan,
+    kasirItems.length,
+    isTunai,
+    bayarAngka,
+    grandTotal,
+    metodeSerah,
+    teleponPenerima,
+    inputSnapshot,
+  ]);
 
   // Tambah item produk ke keranjang kasir
   const handleTambahItem = (p: any) => {
@@ -246,19 +347,19 @@ function KasirPOSContent() {
           jenisDiskon === 'Tanpa'
             ? 'tanpa'
             : jenisDiskon === 'Nominal'
-              ? 'nominal'
-              : 'persen',
+            ? 'nominal'
+            : 'persen',
         nilaiDiskon: jenisDiskon === 'Tanpa' ? 0 : Number(nilaiDiskon),
         kirim: metodeSerah === 'Kirim',
         ...(metodeSerah === 'Kirim'
           ? {
-            ongkir: Number(ongkir) || 0,
-            idKurir: Number(idKurir) || 1,
-            namaPenerima: namaPenerima.trim() || 'Pelanggan',
-            teleponPenerima: teleponPenerima.trim(),
-            alamatPenerima: alamatTujuan.trim() || '-',
-            kotaPenerima: kotaTujuan.trim() || 'Kebumen',
-          }
+              ongkir: Number(ongkir) || 0,
+              idKurir: Number(idKurir) || 1,
+              namaPenerima: namaPenerima.trim() || 'Pelanggan',
+              teleponPenerima: teleponPenerima.trim(),
+              alamatPenerima: alamatTujuan.trim() || '-',
+              kotaPenerima: kotaTujuan.trim() || 'Kebumen',
+            }
           : {}),
       };
 
@@ -330,12 +431,7 @@ function KasirPOSContent() {
         )}
       </div>
 
-      {errorPesan && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorPesan}</span>
-        </div>
-      )}
+      <StickyErrorBanner message={errorPesan} onClose={() => setErrorPesan('')} />
 
       {/* Layout 2 Panel Sesuai PRD SCR-09 */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -367,10 +463,11 @@ function KasirPOSContent() {
                       type="button"
                       disabled={isHabis}
                       onClick={() => handleTambahItem(p)}
-                      className={`p-3 rounded-2xl border text-left flex flex-col justify-between transition-all hover:shadow-sm active:scale-95 ${isHabis
+                      className={`p-3 rounded-2xl border text-left flex flex-col justify-between transition-all hover:shadow-sm active:scale-95 ${
+                        isHabis
                           ? 'opacity-40 bg-gray-50 border-gray-200 cursor-not-allowed'
                           : 'bg-tertiary/40 border-tertiary-dark hover:border-primary'
-                        }`}
+                      }`}
                     >
                       <div className="space-y-1">
                         <span className="font-bold text-neutral text-xs block line-clamp-1">
@@ -381,8 +478,9 @@ function KasirPOSContent() {
                         </span>
                       </div>
                       <span
-                        className={`text-[10px] font-semibold mt-2 ${p.stok <= 5 ? 'text-rose-600' : 'text-neutral-muted'
-                          }`}
+                        className={`text-[10px] font-semibold mt-2 ${
+                          p.stok <= 5 ? 'text-rose-600' : 'text-neutral-muted'
+                        }`}
                       >
                         {isHabis ? 'Habis' : `Stok: ${p.stok}`}
                       </span>
@@ -487,10 +585,11 @@ function KasirPOSContent() {
               <button
                 type="button"
                 onClick={() => setMetodeSerah('Ambil di toko')}
-                className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 ${metodeSerah === 'Ambil di toko'
+                className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 ${
+                  metodeSerah === 'Ambil di toko'
                     ? 'bg-primary text-white border-primary'
                     : 'bg-tertiary text-neutral border-tertiary-dark'
-                  }`}
+                }`}
               >
                 <Store className="w-3.5 h-3.5" />
                 <span>Ambil di Toko</span>
@@ -498,10 +597,11 @@ function KasirPOSContent() {
               <button
                 type="button"
                 onClick={() => setMetodeSerah('Kirim')}
-                className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 ${metodeSerah === 'Kirim'
+                className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 ${
+                  metodeSerah === 'Kirim'
                     ? 'bg-primary text-white border-primary'
                     : 'bg-tertiary text-neutral border-tertiary-dark'
-                  }`}
+                }`}
               >
                 <Truck className="w-3.5 h-3.5" />
                 <span>Kirim Kurir</span>
@@ -579,10 +679,11 @@ function KasirPOSContent() {
                       setJenisDiskon(d);
                       if (d === 'Tanpa') setNilaiDiskon(0);
                     }}
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${jenisDiskon === d
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      jenisDiskon === d
                         ? 'bg-primary text-white'
                         : 'bg-tertiary text-neutral'
-                      }`}
+                    }`}
                   >
                     {d}
                   </button>
@@ -611,10 +712,11 @@ function KasirPOSContent() {
                     key={mId}
                     type="button"
                     onClick={() => setIdMetode(mId)}
-                    className={`py-1.5 px-2 rounded-xl text-xs font-bold border transition-all ${Number(idMetode) === mId
+                    className={`py-1.5 px-2 rounded-xl text-xs font-bold border transition-all ${
+                      Number(idMetode) === mId
                         ? 'bg-primary text-white border-primary'
                         : 'bg-tertiary text-neutral border-tertiary-dark'
-                      }`}
+                    }`}
                   >
                     {m.Nama_Metode}
                   </button>
@@ -756,7 +858,7 @@ function KasirPOSContent() {
 
 export default function KasirPOSPage() {
   return (
-    <React.Suspense fallback={<div className="max-w-7xl mx-auto p-8 text-neutral-muted">Memuat Kasir...</div>}>
+    <React.Suspense fallback={<div className="max-w-7xl mx-auto p-8 text-neutral-muted">Memuat Kasir POS...</div>}>
       <KasirPOSContent />
     </React.Suspense>
   );

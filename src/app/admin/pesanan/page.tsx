@@ -1,14 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import useSWR from 'swr';
-import { ShoppingBag, ArrowRight, MessageCircle, Clock, Search, Store, Truck, Trash2, AlertCircle } from 'lucide-react';
+import { ShoppingBag, ArrowRight, MessageCircle, Clock, Search, Store, Truck, Trash2 } from 'lucide-react';
 import { fetcher, apiRequest } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { formatRupiah, formatTanggal } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
 
 export default function PesananMasukAdminPage() {
   const { user } = useAuthStore();
@@ -26,6 +27,11 @@ export default function PesananMasukAdminPage() {
     refreshInterval: 5000,
     keepPreviousData: true,
   });
+
+  useEffect(() => {
+    if (pesanGalat) setPesanGalat('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, filterMetode, statusTab]);
 
   const handleKonfirmasiHapus = async () => {
     if (!pesananHapus || !isOwner) return;
@@ -86,12 +92,7 @@ export default function PesananMasukAdminPage() {
         </Link>
       </div>
 
-      {pesanGalat && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{pesanGalat}</span>
-        </div>
-      )}
+      <StickyErrorBanner message={pesanGalat} onClose={() => setPesanGalat('')} />
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-3xl bg-white border border-tertiary-dark">
@@ -227,6 +228,8 @@ export default function PesananMasukAdminPage() {
                                 ? 'bg-amber-50 text-amber-700 border-amber-300'
                                 : p.status === 'Selesai'
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                                : p.status === 'Kedaluwarsa' || p.status === 'Dibatalkan'
+                                ? 'bg-rose-50 text-rose-700 border-rose-300'
                                 : 'bg-blue-50 text-blue-700 border-blue-300'
                             }`}
                           >

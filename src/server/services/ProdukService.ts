@@ -1,6 +1,7 @@
 import { prisma } from '../db';
 import { ProdukRepository, FilterKatalog } from '../repositories/ProdukRepository';
 import { AuditRepository } from '../repositories/AuditRepository';
+import { lepaskanReservasiKedaluwarsa } from '../repositories/PersediaanRepository';
 import { ValidasiError, TidakDitemukanError, KonflikError } from '../errors/AppError';
 import { SesiPengguna } from './AuthService';
 
@@ -15,6 +16,7 @@ export class ProdukService {
   }
 
   async ambilDetail(id: number) {
+    await lepaskanReservasiKedaluwarsa();
     const produk = await this.produkRepo.ambil(id);
     if (!produk || produk.Status_Produk !== 'Aktif') {
       throw new TidakDitemukanError("ERR-PRD-02", "Produk tidak ditemukan");

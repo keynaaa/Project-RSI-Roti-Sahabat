@@ -1,5 +1,6 @@
 import { prisma } from '../db';
 import { Prisma } from '@prisma/client';
+import { lepaskanReservasiKedaluwarsa } from './PersediaanRepository';
 
 export interface FilterKatalog {
   kategori?: string;
@@ -63,6 +64,7 @@ export class ProdukRepository {
   }
 
   async katalog(filter: FilterKatalog) {
+    await lepaskanReservasiKedaluwarsa();
     const halaman = Math.max(1, filter.halaman || 1);
     const limit = filter.limit || 15;
     const skip = (halaman - 1) * limit;
@@ -105,7 +107,7 @@ export class ProdukRepository {
         prisma.detailPesanan.findMany({
           where: {
             Pesanan: {
-              Status_Pesanan: { not: 'Dibatalkan' },
+              Status_Pesanan: { notIn: ['Dibatalkan', 'Kedaluwarsa'] },
               Penjualan: { none: {} },
             },
           },

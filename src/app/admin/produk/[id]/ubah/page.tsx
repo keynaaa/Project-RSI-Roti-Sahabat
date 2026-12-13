@@ -8,9 +8,10 @@ import useSWR from 'swr';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { ArrowLeft, Save, AlertCircle, DollarSign, UploadCloud, CheckCircle2, Loader2 } from 'lucide-react';
+import { ArrowLeft, Save, DollarSign, UploadCloud, CheckCircle2, Loader2 } from 'lucide-react';
 import { fetcher, apiRequest } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
+import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
 import { formatRupiah } from '@/lib/utils';
 
 const ubahProdukSchema = z.object({
@@ -89,6 +90,22 @@ export default function UbahProdukPage() {
 
   const formValues = watch();
   const charCount = (formValues.deskripsi || '').length;
+  const errorSnapshotRef = useRef<string | null>(null);
+  const formSnapshot = JSON.stringify(formValues);
+
+  useEffect(() => {
+    if (!errorPesan) {
+      errorSnapshotRef.current = null;
+      return;
+    }
+    if (errorSnapshotRef.current === null) {
+      errorSnapshotRef.current = formSnapshot;
+      return;
+    }
+    if (errorSnapshotRef.current !== formSnapshot) {
+      setErrorPesan('');
+    }
+  }, [errorPesan, formSnapshot]);
 
   const handleUploadFoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -200,12 +217,7 @@ export default function UbahProdukPage() {
         </div>
       </div>
 
-      {errorPesan && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorPesan}</span>
-        </div>
-      )}
+      <StickyErrorBanner message={errorPesan} onClose={() => setErrorPesan('')} />
 
       {/* Catatan Sesuai PRD SCR-05: Harga diubah di halaman Ubah Harga tersendiri */}
       <div className="p-4 rounded-2xl bg-tertiary border border-tertiary-dark flex items-center justify-between">
