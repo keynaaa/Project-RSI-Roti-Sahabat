@@ -22,6 +22,7 @@ export interface SimpanTransaksiInput {
   items: ItemTransaksiInput[];
   idMetodePembayaran: number;
   uangDiterima?: number;
+  buktiPembayaran?: string | null;
   tipeDiskon?: 'nominal' | 'persen' | 'tanpa';
   nilaiDiskon?: number;
   kirim?: boolean;
@@ -132,6 +133,26 @@ export class TransaksiService {
     }
     const metode = MetodePembayaranFactory.dari(metodeKey);
     const hasilBayar = metode.proses(penjualanDomain.total, input.uangDiterima);
+
+    // Validasi bukti pembayaran khusus metode QRIS dan Transfer Bank
+    const buktiInput = input.buktiPembayaran?.trim() || null;
+    if (metode.perluBuktiPembayaran) {
+      if (!buktiInput) {
+        throw new ValidasiError(
+          "ERR-PAY-02",
+          "Bukti pembayaran wajib diunggah untuk metode pembayaran QRIS atau Transfer Bank"
+        );
+      }
+      const formatValid =
+        buktiInput.startsWith('/uploads/') || /^https?:\/\//i.test(buktiInput);
+      if (!formatValid || buktiInput.length > 255) {
+        throw new ValidasiError(
+          "ERR-PAY-03",
+          "Format bukti pembayaran tidak valid"
+        );
+      }
+    }
+    const buktiPembayaranSimpan = metode.perluBuktiPembayaran ? buktiInput : null;
 
     // 7. Atomic Multi-Step Database Transaction (PRD 11.4)
     try {
@@ -274,6 +295,7 @@ export class TransaksiService {
             jumlahDibayar: hasilBayar.dibayar,
             jumlahKembalian: hasilBayar.kembalian,
             idMetodePembayaran: input.idMetodePembayaran,
+            buktiPembayaran: buktiPembayaranSimpan,
             items: detailItemsSimpan,
           });
 
@@ -300,7 +322,12 @@ export class TransaksiService {
             'PENJUALAN',
             penjualan.Id_Penjualan,
             undefined,
-            JSON.stringify({ kode: kodePenjualan, total: penjualanDomain.total }),
+            JSON.stringify({
+              kode: kodePenjualan,
+              total: penjualanDomain.total,
+              metode: metode.nama,
+              ...(buktiPembayaranSimpan ? { buktiPembayaran: buktiPembayaranSimpan } : {}),
+            }),
             `Transaksi kasir berhasil dicatat: ${kodePenjualan}`
           );
 
@@ -308,6 +335,7 @@ export class TransaksiService {
             penjualan,
             pengiriman,
             kembalian: hasilBayar.kembalian,
+            buktiPembayaran: buktiPembayaranSimpan,
           };
         },
         { timeout: 10000 }

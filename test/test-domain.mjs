@@ -57,6 +57,9 @@ assert.strictEqual(hasilTransfer.dibayar, 50000);
 
 const hasilQris = qris.proses(50000);
 assert.strictEqual(hasilQris.kembalian, 0);
+assert.strictEqual(tunai.perluBuktiPembayaran, false);
+assert.strictEqual(transfer.perluBuktiPembayaran, true);
+assert.strictEqual(qris.perluBuktiPembayaran, true);
 console.log("✓ Polimorfisme & Overriding metode pembayaran valid!");
 
 // 3. Polymorphism & Overriding: Diskon (AC-31)
