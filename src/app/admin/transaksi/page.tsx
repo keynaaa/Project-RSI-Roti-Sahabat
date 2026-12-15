@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import useSWR from 'swr';
-import { Printer, AlertOctagon, Search, Eye, XCircle, RotateCw } from 'lucide-react';
+import { Printer, Search, Eye, XCircle, RotateCw, Image as ImageIcon, ExternalLink } from 'lucide-react';
 import { fetcher, apiRequest } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { formatRupiah, formatTanggal, isPembayaranTunai } from '@/lib/utils';
@@ -205,6 +205,9 @@ export default function RiwayatTransaksiAdminPage() {
               ) : filtered.length > 0 ? (
                 filtered.map((t: any) => {
                   const isBatal = t.statusPenjualan === 'Dibatalkan';
+                  const metodeLabel = t.metodePembayaran || t.metode || 'Tunai';
+                  const tampilkanBukti = !isPembayaranTunai(metodeLabel) && Boolean(t.buktiPembayaran);
+
                   return (
                     <tr key={t.idPenjualan} className="hover:bg-tertiary/20 transition-colors">
                       <td className="py-3 px-6">
@@ -221,12 +224,20 @@ export default function RiwayatTransaksiAdminPage() {
                       </td>
 
                       <td className="py-3 px-4 text-neutral font-semibold">
-                        <span>{t.metodePembayaran || 'Tunai'}</span>
-                        {!isPembayaranTunai(t.metodePembayaran) && t.buktiPembayaran && (
-                          <span className="ml-1.5 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            Ada Bukti
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span>{metodeLabel}</span>
+                          {tampilkanBukti && (
+                            <button
+                              type="button"
+                              onClick={() => setDetailModal(t)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                              title="Lihat Bukti Pembayaran"
+                            >
+                              <ImageIcon className="w-3 h-3" />
+                              <span>Bukti</span>
+                            </button>
+                          )}
+                        </div>
                       </td>
 
                       <td className="py-3 px-4 font-black text-neutral text-sm">
@@ -318,29 +329,36 @@ export default function RiwayatTransaksiAdminPage() {
               kembalian={0}
             />
 
-            {!isPembayaranTunai(detailModal.metodePembayaran) && detailModal.buktiPembayaran && (
-              <div className="print:hidden p-3 rounded-2xl bg-tertiary/40 border border-tertiary-dark space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-primary">Bukti Pembayaran Pelanggan</span>
-                  <a
-                    href={detailModal.buktiPembayaran}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-bold text-primary hover:underline"
-                  >
-                    Buka Ukuran Penuh
-                  </a>
+            {!isPembayaranTunai(
+              detailModal.metodePembayaran || detailModal.metode || 'Tunai'
+            ) &&
+              detailModal.buktiPembayaran && (
+                <div className="print:hidden p-3.5 rounded-2xl bg-tertiary/40 border border-tertiary-dark space-y-2">
+                  <div className="flex items-center justify-between text-xs font-bold text-primary">
+                    <span>
+                      Bukti Pembayaran (
+                      {detailModal.metodePembayaran || detailModal.metode || 'Non-Tunai'})
+                    </span>
+                    <a
+                      href={detailModal.buktiPembayaran}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 hover:underline"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Buka Gambar</span>
+                    </a>
+                  </div>
+                  <div className="h-48 rounded-xl overflow-hidden bg-white border border-tertiary-dark flex items-center justify-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={detailModal.buktiPembayaran}
+                      alt={`Bukti pembayaran ${detailModal.nomorPenjualan || 'transaksi'}`}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
                 </div>
-                <div className="rounded-xl border border-tertiary-dark bg-white p-2 flex items-center justify-center max-h-56 overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={detailModal.buktiPembayaran}
-                    alt={`Bukti pembayaran ${detailModal.nomorPenjualan}`}
-                    className="max-h-52 w-auto object-contain"
-                  />
-                </div>
-              </div>
-            )}
+              )}
 
             <div className="flex gap-3 pt-2">
               <Button
@@ -409,7 +427,7 @@ export default function RiwayatTransaksiAdminPage() {
               disabled={loadingBatal}
               onClick={handleBatalkanTransaksi}
             >
-              {loadingBatal ? 'Memproses...' : 'Ya, Batalkan Transaksi'}
+              {loadingBatal ? 'Membatalkan...' : 'Ya, Batalkan Transaksi'}
             </Button>
           </div>
         </div>

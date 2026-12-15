@@ -32,6 +32,7 @@ export async function GET(
         status: trx.Status_Penjualan,
         keterangan: trx.Keterangan,
         metode: trx.Pembayaran?.[0]?.MetodePembayaran?.Nama_Metode ?? 'Tunai',
+        buktiPembayaran: trx.Pembayaran?.[0]?.Bukti_Pembayaran ?? null,
         items: trx.DetailPenjualan.map((d) => ({
           idVarian: d.Id_Varian,
           namaProduk: d.VarianProduk.Produk.Nama_Produk,
