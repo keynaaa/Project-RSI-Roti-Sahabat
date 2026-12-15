@@ -76,6 +76,7 @@ export class ProdukRepository {
     if (filter.cari?.trim()) {
       where.Nama_Produk = {
         contains: filter.cari.trim(),
+        mode: 'insensitive',
       };
     }
 
@@ -83,6 +84,7 @@ export class ProdukRepository {
       where.Kategori = {
         Nama_Kategori: {
           equals: filter.kategori.trim(),
+          mode: 'insensitive',
         },
       };
     }

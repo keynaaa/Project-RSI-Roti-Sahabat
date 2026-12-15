@@ -68,10 +68,10 @@ export class AuditRepository {
     if (filter?.cari?.trim()) {
       const q = filter.cari.trim();
       where.OR = [
-        { Jenis_Aktivitas: { contains: q } },
-        { Deskripsi_Aktivitas: { contains: q } },
-        { Alamat_IP: { contains: q } },
-        { Pengguna: { Nama_Pengguna: { contains: q } } },
+        { Jenis_Aktivitas: { contains: q, mode: 'insensitive' } },
+        { Deskripsi_Aktivitas: { contains: q, mode: 'insensitive' } },
+        { Alamat_IP: { contains: q, mode: 'insensitive' } },
+        { Pengguna: { Nama_Pengguna: { contains: q, mode: 'insensitive' } } },
       ];
     }
 

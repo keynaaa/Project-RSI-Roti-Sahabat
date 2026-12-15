@@ -60,8 +60,8 @@ export class PengirimanRepository {
     }
     if (filter?.cari?.trim()) {
       where.OR = [
-        { Nomor_Resi: { contains: filter.cari.trim() } },
-        { Nama_Penerima: { contains: filter.cari.trim() } },
+        { Nomor_Resi: { contains: filter.cari.trim(), mode: 'insensitive' } },
+        { Nama_Penerima: { contains: filter.cari.trim(), mode: 'insensitive' } },
       ];
     }
 

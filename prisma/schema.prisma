@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlserver"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model Pengguna {
@@ -400,8 +401,8 @@ model AuditLog {
   Nama_Tabel          String?   @db.VarChar(100)
   Id_Data             Int?
   Jenis_Aktivitas     String?   @db.VarChar(30)
-  Data_Sebelum        String?   @db.VarChar(Max)
-  Data_Sesudah        String?   @db.VarChar(Max)
+  Data_Sebelum        String?   @db.Text
+  Data_Sesudah        String?   @db.Text
   Alamat_IP           String?   @db.VarChar(50)
   User_Agent          String?   @db.VarChar(255)
   Tanggal_Aktivitas   DateTime? @default(now())

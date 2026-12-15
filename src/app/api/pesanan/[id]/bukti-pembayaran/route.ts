@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { writeFile, mkdir } from 'fs/promises';
-import { existsSync } from 'fs';
-import path from 'path';
 import { prisma } from '@/server/db';
 import { cekPeran } from '@/server/http/authMiddleware';
 import { tanganiGalat } from '@/server/http/tanganiGalat';
 import { AuditRepository } from '@/server/repositories/AuditRepository';
+import { simpanGambarUpload } from '@/server/storage';
 import {
   KonflikError,
   OtorisasiError,
@@ -15,14 +13,6 @@ import {
 import { isPembayaranTunai } from '@/lib/utils';
 
 const auditRepo = new AuditRepository();
-
-const ALLOWED_MIME_EXT: Record<string, string> = {
-  'image/jpeg': '.jpg',
-  'image/jpg': '.jpg',
-  'image/png': '.png',
-  'image/webp': '.webp',
-  'image/gif': '.gif',
-};
 
 export async function POST(
   req: NextRequest,
@@ -84,42 +74,13 @@ export async function POST(
       );
     }
 
-    const mimeExt = ALLOWED_MIME_EXT[file.type];
-    if (!mimeExt) {
-      return NextResponse.json(
-        {
-          status: 'error',
-          pesan: 'Format file tidak didukung. Harap unggah gambar JPG, PNG, WEBP, atau GIF.',
-        },
-        { status: 400 }
-      );
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      return NextResponse.json(
-        { status: 'error', pesan: 'Ukuran file bukti pembayaran maksimal 5 MB' },
-        { status: 400 }
-      );
-    }
-
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
     const kodeSafe = (pesanan.Kode_Pesanan || `PSN-${idPesanan}`).replace(/[^a-zA-Z0-9_-]/g, '');
-    const uniqueFilename = `bukti-${kodeSafe}-${Date.now()}${mimeExt}`;
-
-    const backendUploadDir = path.join(process.cwd(), 'public', 'uploads');
-    await mkdir(backendUploadDir, { recursive: true });
-    await writeFile(path.join(backendUploadDir, uniqueFilename), buffer);
-
-    const frontendPublicDir = path.join(process.cwd(), 'frontend', 'public');
-    if (existsSync(frontendPublicDir)) {
-      const frontendUploadDir = path.join(frontendPublicDir, 'uploads');
-      await mkdir(frontendUploadDir, { recursive: true });
-      await writeFile(path.join(frontendUploadDir, uniqueFilename), buffer);
-    }
-
-    const fileUrl = `/uploads/${uniqueFilename}`;
+    const hasilUpload = await simpanGambarUpload({
+      file,
+      prefix: `bukti-${kodeSafe}`,
+      folder: 'bukti-bayar',
+    });
+    const fileUrl = hasilUpload.url;
 
     try {
       await prisma.$transaction(async (tx) => {
