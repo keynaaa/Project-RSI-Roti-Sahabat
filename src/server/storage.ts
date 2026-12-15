@@ -43,22 +43,33 @@ export async function simpanGambarUpload(params: {
   const uniqueFilename = `${safePrefix}-${Date.now()}${mimeExt}`;
   const buffer = Buffer.from(await file.arrayBuffer());
 
-  const supabaseUrl = process.env.SUPABASE_URL?.trim().replace(/\/+$/, '');
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  const bucket = process.env.SUPABASE_STORAGE_BUCKET?.trim() || 'uploads';
+  const supabaseUrl = process.env.SUPABASE_URL?.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim().replace(/^["']|["']$/g, '');
+  const bucket = process.env.SUPABASE_STORAGE_BUCKET?.trim().replace(/^["']|["']$/g, '') || 'uploads';
 
   if (supabaseUrl && serviceKey) {
+    if (serviceKey.startsWith('http://') || serviceKey.startsWith('https://')) {
+      throw new TransaksiError(
+        'Nilai SUPABASE_SERVICE_ROLE_KEY masih berisi URL project, bukan API key Supabase (eyJ... atau sb_secret_...).'
+      );
+    }
+
     const objectPath = `${folder}/${uniqueFilename}`;
     const uploadEndpoint = `${supabaseUrl}/storage/v1/object/${encodeURIComponent(bucket)}/${objectPath}`;
 
+    // Legacy service_role JWT (eyJ...) memakai Bearer + apikey; key baru (sb_secret_...) hanya memakai header apikey.
+    const uploadHeaders: Record<string, string> = {
+      apikey: serviceKey,
+      'Content-Type': file.type,
+      'x-upsert': 'true',
+    };
+    if (!serviceKey.startsWith('sb_secret_')) {
+      uploadHeaders.Authorization = `Bearer ${serviceKey}`;
+    }
+
     const res = await fetch(uploadEndpoint, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${serviceKey}`,
-        apikey: serviceKey,
-        'Content-Type': file.type,
-        'x-upsert': 'true',
-      },
+      headers: uploadHeaders,
       body: new Uint8Array(buffer),
     });
 
