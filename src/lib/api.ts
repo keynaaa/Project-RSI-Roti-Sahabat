@@ -94,11 +94,17 @@ export async function apiRequest<T = any>(
 
 export async function uploadGambar(
   endpoint: string,
-  file: File
+  file: File,
+  extraFields?: Record<string, string>
 ): Promise<{ url: string; buktiPembayaran?: string }> {
   const url = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   const formData = new FormData();
   formData.append('file', file);
+  if (extraFields) {
+    for (const [k, v] of Object.entries(extraFields)) {
+      formData.append(k, v);
+    }
+  }
 
   const headers: Record<string, string> = {};
   const token =

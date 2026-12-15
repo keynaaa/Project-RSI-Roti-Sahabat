@@ -13,13 +13,10 @@ import {
   CheckCircle2,
   Truck,
   Store,
-fe/migrasi-project-lama
-  Eye,
   UploadCloud,
   Loader2,
   X,
   ExternalLink,
- main
 } from 'lucide-react';
 import { fetcher, apiRequest, uploadGambar } from '@/lib/api';
 import { formatRupiah, hanyaAngka, isPembayaranTunai } from '@/lib/utils';
@@ -138,10 +135,6 @@ function KasirPOSContent() {
   const [loadingSimpan, setLoadingSimpan] = useState(false);
   const [errorPesan, setErrorPesan] = useState('');
   const [strukModalOpen, setStrukModalOpen] = useState(false);
-  const [buktiBayarModalOpen, setBuktiBayarModalOpen] = useState(false);
-  const [buktiBayarUrl, setBuktiBayarUrl] = useState('');
-  const [uploadingBukti, setUploadingBukti] = useState(false);
-  const [uploadBuktiError, setUploadBuktiError] = useState('');
   const [hasilTransaksi, setHasilTransaksi] = useState<any>(null);
 
   // Isi kasir otomatis jika idPesanan diberikan
@@ -153,7 +146,7 @@ function KasirPOSContent() {
       setTeleponPenerima(hanyaAngka(pesananData.teleponPenerima || pesananData.telepon || ''));
       setAlamatTujuan(pesananData.alamatTujuan || '');
       setKotaTujuan(pesananData.kotaTujuan || pesananData.kota || 'Kebumen');
-      setBuktiBayarUrl(pesananData.buktiPembayaran || '');
+      setBuktiPembayaran(pesananData.buktiPembayaran || '');
       if (Number(pesananData.biayaPengiriman) > 0) {
         setOngkir(Number(pesananData.biayaPengiriman));
       }
@@ -229,10 +222,7 @@ function KasirPOSContent() {
   );
   const namaMetodeLower = selectedMetode?.Nama_Metode?.toLowerCase().trim() || '';
   const isTunai = selectedMetode
- fe/migrasi-project-lama
-   
-    ? namaMetodeLower.includes('tunai') || namaMetodeLower.includes('cash')
- main
+    ? isPembayaranTunai(selectedMetode.Nama_Metode) || isPembayaranTunai(selectedMetode.Jenis_Metode)
     : Number(idMetode) === 1 || Number(idMetode) === 3;
   const perluBuktiPembayaran = selectedMetode
     ? namaMetodeLower.includes('qris') ||
@@ -374,32 +364,23 @@ function KasirPOSContent() {
     setPesanUploadBukti('');
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('jenis', 'bukti-pembayaran');
-
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token_auth') : null;
-      const headers: Record<string, string> = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const res = await fetch('/api/admin/upload', {
-        method: 'POST',
-        headers,
-        body: formData,
-      });
-
-      const json = await res.json();
-      if (res.ok && json.status === 'success') {
-        setBuktiPembayaran(json.data.url);
-        setErrorUploadBukti(false);
-        setPesanUploadBukti('Bukti pembayaran berhasil diunggah!');
-      } else {
-        setErrorUploadBukti(true);
-        setPesanUploadBukti(json.pesan || 'Gagal mengunggah bukti pembayaran');
+      const endpoint = idPesananParam
+        ? `/api/pesanan/${idPesananParam}/bukti-pembayaran`
+        : '/api/admin/upload';
+      const uploaded = await uploadGambar(
+        endpoint,
+        file,
+        idPesananParam ? undefined : { jenis: 'bukti-pembayaran' }
+      );
+      setBuktiPembayaran(uploaded.url);
+      setErrorUploadBukti(false);
+      setPesanUploadBukti('Bukti pembayaran berhasil diunggah!');
+      if (idPesananParam) {
+        await mutatePesanan();
       }
     } catch (err: any) {
       setErrorUploadBukti(true);
-      setPesanUploadBukti(err.message || 'Gagal terhubung ke server upload');
+      setPesanUploadBukti(err.message || 'Gagal mengunggah bukti pembayaran');
     } finally {
       setUploadingBukti(false);
       e.target.value = '';
@@ -455,7 +436,6 @@ function KasirPOSContent() {
         })),
         idMetodePembayaran: Number(idMetode),
         uangDiterima: isTunai ? Number(bayarAngka) : Number(grandTotal),
-        ...(perluBuktiPembayaran && buktiPembayaran ? { buktiPembayaran } : {}),
         tipeDiskon:
           jenisDiskon === 'Tanpa'
             ? 'tanpa'
@@ -464,7 +444,7 @@ function KasirPOSContent() {
             : 'persen',
         nilaiDiskon: jenisDiskon === 'Tanpa' ? 0 : Number(nilaiDiskon),
         kirim: metodeSerah === 'Kirim',
-        buktiPembayaran: isTunai ? null : (buktiBayarUrl || null),
+        buktiPembayaran: isTunai ? null : (buktiPembayaran || null),
         ...(metodeSerah === 'Kirim'
           ? {
               ongkir: Number(ongkir) || 0,
@@ -526,43 +506,9 @@ function KasirPOSContent() {
     setAlamatTujuan('');
     setKotaTujuan('Kebumen');
     setOngkir(0);
-    setBuktiBayarUrl('');
-    setUploadBuktiError('');
     sudahSyncMetodeRef.current = null;
     setHasilTransaksi(null);
     setStrukModalOpen(false);
-  };
-
-  const handleUploadBuktiKasir = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-
-    setUploadBuktiError('');
-    if (!file.type.startsWith('image/')) {
-      setUploadBuktiError('Harap pilih file gambar (JPG, PNG, WEBP, atau GIF).');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setUploadBuktiError('Ukuran file maksimal 5 MB.');
-      return;
-    }
-
-    setUploadingBukti(true);
-    try {
-      const endpoint = idPesananParam
-        ? `/api/pesanan/${idPesananParam}/bukti-pembayaran`
-        : '/api/admin/upload';
-      const uploaded = await uploadGambar(endpoint, file);
-      setBuktiBayarUrl(uploaded.url);
-      if (idPesananParam) {
-        await mutatePesanan();
-      }
-    } catch (err: any) {
-      setUploadBuktiError(err.message || 'Gagal mengunggah bukti pembayaran.');
-    } finally {
-      setUploadingBukti(false);
-    }
   };
 
   return (
@@ -875,48 +821,6 @@ function KasirPOSContent() {
               })}
             </div>
 
-            {!isTunai && (
-              <div className="p-2.5 rounded-xl bg-tertiary/40 border border-tertiary-dark space-y-2 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-neutral">
-                    {buktiBayarUrl ? 'Bukti Bayar Tersedia' : 'Bukti Bayar Non-Tunai (Opsional)'}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    {buktiBayarUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setBuktiBayarModalOpen(true)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold hover:bg-emerald-100 transition-colors"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Lihat</span>
-                      </button>
-                    )}
-                    <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-tertiary-dark text-primary font-bold cursor-pointer hover:bg-tertiary transition-colors">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>
-                        {uploadingBukti
-                          ? 'Mengunggah...'
-                          : buktiBayarUrl
-                          ? 'Ganti'
-                          : 'Upload'}
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/gif"
-                        className="hidden"
-                        disabled={uploadingBukti}
-                        onChange={handleUploadBuktiKasir}
-                      />
-                    </label>
-                  </div>
-                </div>
-                {uploadBuktiError && (
-                  <p className="text-[11px] text-rose-600 font-medium">{uploadBuktiError}</p>
-                )}
-              </div>
-            )}
-
             {isTunai && (
               <div className="space-y-1.5 pt-1">
                 <div className="flex justify-between items-center">
@@ -1172,46 +1076,6 @@ function KasirPOSContent() {
         </div>
       </Modal>
 
-      {/* Modal Pratinjau Bukti Bayar Non-Tunai */}
-      <Modal
-        isOpen={buktiBayarModalOpen && !isTunai && !!buktiBayarUrl}
-        onClose={() => setBuktiBayarModalOpen(false)}
-        title={`Bukti Pembayaran ${pesananData?.kodePesanan ? `#${pesananData.kodePesanan}` : 'Kasir'}`}
-      >
-        {buktiBayarUrl && (
-          <div className="space-y-4">
-            <div className="rounded-2xl border border-tertiary-dark bg-tertiary/30 p-3 flex items-center justify-center max-h-[65vh] overflow-auto">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={buktiBayarUrl}
-                alt="Bukti Pembayaran"
-                className="max-h-[60vh] w-auto rounded-xl object-contain"
-              />
-            </div>
-            <div className="flex gap-2">
-              <a
-                href={buktiBayarUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="flex-1"
-              >
-                <Button variant="outline" size="md" className="w-full gap-1.5">
-                  <ExternalLink className="w-4 h-4" />
-                  <span>Buka Gambar Penuh</span>
-                </Button>
-              </a>
-              <Button
-                variant="primary"
-                size="md"
-                className="flex-1"
-                onClick={() => setBuktiBayarModalOpen(false)}
-              >
-                Tutup
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
     </div>
   );
 }
