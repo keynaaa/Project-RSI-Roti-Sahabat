@@ -3,10 +3,22 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import useSWR from 'swr';
-import { ShoppingBag, ArrowRight, MessageCircle, Clock, Search, Store, Truck, Trash2 } from 'lucide-react';
-import { fetcher, apiRequest } from '@/lib/api';
+import {
+  ShoppingBag,
+  ArrowRight,
+  MessageCircle,
+  Clock,
+  Search,
+  Store,
+  Truck,
+  Trash2,
+  Eye,
+  ExternalLink,
+  Upload,
+} from 'lucide-react';
+import { fetcher, apiRequest, uploadGambar } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
-import { formatRupiah, formatTanggal } from '@/lib/utils';
+import { formatRupiah, formatTanggal, isPembayaranTunai } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
@@ -20,6 +32,9 @@ export default function PesananMasukAdminPage() {
   const [statusTab, setStatusTab] = useState<'Baru' | 'Semua'>('Baru');
   const [pesananHapus, setPesananHapus] = useState<any>(null);
   const [loadingHapus, setLoadingHapus] = useState(false);
+  const [buktiModal, setBuktiModal] = useState<any>(null);
+  const [uploadingBukti, setUploadingBukti] = useState(false);
+  const [uploadBuktiError, setUploadBuktiError] = useState('');
   const [pesanGalat, setPesanGalat] = useState('');
 
   const apiUrl = statusTab === 'Baru' ? '/api/admin/pesanan?status=Baru' : '/api/admin/pesanan?status=all';
@@ -52,6 +67,36 @@ export default function PesananMasukAdminPage() {
       setPesanGalat(err.message || 'Gagal menghapus pesanan masuk. Khusus Owner.');
     } finally {
       setLoadingHapus(false);
+    }
+  };
+
+  const handleUploadBuktiAdmin = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !buktiModal) return;
+
+    setUploadBuktiError('');
+    if (!file.type.startsWith('image/')) {
+      setUploadBuktiError('Harap pilih file gambar (JPG, PNG, WEBP, atau GIF).');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadBuktiError('Ukuran file maksimal 5 MB.');
+      return;
+    }
+
+    setUploadingBukti(true);
+    try {
+      const uploaded = await uploadGambar(
+        `/api/pesanan/${buktiModal.idPesanan}/bukti-pembayaran`,
+        file
+      );
+      setBuktiModal({ ...buktiModal, buktiPembayaran: uploaded.url });
+      await mutate();
+    } catch (err: any) {
+      setUploadBuktiError(err.message || 'Gagal mengunggah bukti pembayaran.');
+    } finally {
+      setUploadingBukti(false);
     }
   };
 
@@ -236,11 +281,54 @@ export default function PesananMasukAdminPage() {
                             {p.status}
                           </span>
                         )}
+                        {isPembayaranTunai(p.metodePembayaran) ? (
+                          <span className="inline-block w-fit px-2 py-0.5 rounded-full text-[10px] font-bold border bg-neutral/5 text-neutral-muted border-tertiary-dark">
+                            Tunai (Tanpa Bukti)
+                          </span>
+                        ) : (
+                          <span
+                            className={`inline-block w-fit px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                              p.buktiPembayaran
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-amber-50 text-amber-700 border-amber-200'
+                            }`}
+                          >
+                            {p.buktiPembayaran ? 'Bukti Bayar Ada' : 'Belum Upload Bukti'}
+                          </span>
+                        )}
                       </div>
                     </td>
 
                     <td className="py-4 px-6 text-right">
                       <div className="flex items-center justify-end gap-2">
+                        {!isPembayaranTunai(p.metodePembayaran) &&
+                          (p.buktiPembayaran ||
+                            (p.status !== 'Kedaluwarsa' && p.status !== 'Dibatalkan')) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setUploadBuktiError('');
+                                setBuktiModal(p);
+                              }}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors ${
+                                p.buktiPembayaran
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                  : 'bg-tertiary text-primary border-tertiary-dark hover:bg-tertiary-dark'
+                              }`}
+                              title={
+                                p.buktiPembayaran
+                                  ? 'Lihat / Ganti Bukti Pembayaran'
+                                  : 'Upload Bukti Pembayaran'
+                              }
+                            >
+                              {p.buktiPembayaran ? (
+                                <Eye className="w-3.5 h-3.5" />
+                              ) : (
+                                <Upload className="w-3.5 h-3.5" />
+                              )}
+                              <span>{p.buktiPembayaran ? 'Bukti' : 'Upload Bukti'}</span>
+                            </button>
+                          )}
                         {/* Tombol Hubungi WhatsApp */}
                         {p.telepon && (
                           <a
@@ -337,6 +425,98 @@ export default function PesananMasukAdminPage() {
             </Button>
           </div>
         </div>
+      </Modal>
+
+      {/* Modal Lihat / Upload Bukti Pembayaran Non-Tunai */}
+      <Modal
+        isOpen={!!buktiModal}
+        onClose={() => {
+          setBuktiModal(null);
+          setUploadBuktiError('');
+        }}
+        title={`Bukti Pembayaran ${buktiModal?.nomorPesanan || ''}`}
+      >
+        {buktiModal && (
+          <div className="space-y-4">
+            <div className="text-xs text-neutral-muted flex flex-wrap justify-between gap-2">
+              <span>
+                Pelanggan: <strong className="text-neutral">{buktiModal.namaPelanggan}</strong>
+              </span>
+              <span>
+                Estimasi Total:{' '}
+                <strong className="text-primary">{formatRupiah(buktiModal.totalEstimasi)}</strong>
+              </span>
+            </div>
+
+            {uploadBuktiError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                {uploadBuktiError}
+              </div>
+            )}
+
+            {buktiModal.buktiPembayaran ? (
+              <div className="rounded-2xl border border-tertiary-dark bg-tertiary/30 p-3 flex items-center justify-center max-h-[65vh] overflow-auto">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={buktiModal.buktiPembayaran}
+                  alt={`Bukti pembayaran ${buktiModal.nomorPesanan}`}
+                  className="max-h-[60vh] w-auto rounded-xl object-contain"
+                />
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-tertiary-dark bg-tertiary/20 p-8 text-center text-xs text-neutral-muted">
+                Pelanggan belum mengunggah bukti pembayaran. Anda dapat mengunggahkannya di bawah
+                jika pelanggan mengirim bukti lewat WhatsApp.
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+              {buktiModal.status !== 'Kedaluwarsa' && buktiModal.status !== 'Dibatalkan' && (
+                <label className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-primary text-white text-xs font-bold cursor-pointer hover:bg-primary/90 transition-colors">
+                  <Upload className="w-4 h-4" />
+                  <span>
+                    {uploadingBukti
+                      ? 'Mengunggah...'
+                      : buktiModal.buktiPembayaran
+                      ? 'Ganti Bukti'
+                      : 'Unggah Bukti'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="hidden"
+                    disabled={uploadingBukti}
+                    onChange={handleUploadBuktiAdmin}
+                  />
+                </label>
+              )}
+              {buktiModal.buktiPembayaran && (
+                <a
+                  href={buktiModal.buktiPembayaran}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex-1"
+                >
+                  <Button variant="outline" size="md" className="w-full gap-1.5">
+                    <ExternalLink className="w-4 h-4" />
+                    <span>Buka Penuh</span>
+                  </Button>
+                </a>
+              )}
+              <Button
+                variant="outline"
+                size="md"
+                className="flex-1"
+                onClick={() => {
+                  setBuktiModal(null);
+                  setUploadBuktiError('');
+                }}
+              >
+                Tutup
+              </Button>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );

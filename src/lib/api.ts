@@ -91,3 +91,44 @@ export async function apiRequest<T = any>(
 
   return json;
 }
+
+export async function uploadGambar(
+  endpoint: string,
+  file: File
+): Promise<{ url: string; buktiPembayaran?: string }> {
+  const url = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const headers: Record<string, string> = {};
+  const token =
+    typeof window !== 'undefined'
+      ? localStorage.getItem('token_auth') || useAuthStore.getState().token
+      : null;
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers,
+    body: formData,
+    credentials: 'include',
+  });
+
+  let json: any = null;
+  try {
+    json = await res.json();
+  } catch {
+    throw new Error(`HTTP Error ${res.status}: Gagal mengunggah file`);
+  }
+
+  if (!res.ok || json?.status !== 'success') {
+    if (res.status === 401 && json?.kode === 'ERR-AUTH-03' && typeof window !== 'undefined') {
+      useAuthStore.getState().clearAuth();
+    }
+    throw new Error(json?.pesan || json?.error || 'Gagal mengunggah gambar');
+  }
+
+  return json.data;
+}

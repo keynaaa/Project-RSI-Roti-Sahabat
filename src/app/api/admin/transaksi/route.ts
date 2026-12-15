@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { TransaksiService } from '@/server/services/TransaksiService';
 import { cekPeran } from '@/server/http/authMiddleware';
 import { tanganiGalat } from '@/server/http/tanganiGalat';
+import { isPembayaranTunai } from '@/lib/utils';
 
 const simpanTransaksiSchema = z.object({
   idPesanan: z.number().int().positive().nullable().optional(),
@@ -28,6 +29,7 @@ const simpanTransaksiSchema = z.object({
     .or(z.literal('')),
   alamatPenerima: z.string().optional(),
   kotaPenerima: z.string().optional(),
+  buktiPembayaran: z.string().max(255).nullable().optional(),
 });
 
 const transaksiService = new TransaksiService();
@@ -128,6 +130,9 @@ export async function GET(req: NextRequest) {
       statusPenjualan: p.Status_Penjualan,
       metode: p.Pembayaran?.[0]?.MetodePembayaran?.Nama_Metode ?? 'Tunai',
       metodePembayaran: p.Pembayaran?.[0]?.MetodePembayaran?.Nama_Metode ?? 'Tunai',
+      buktiPembayaran: isPembayaranTunai(p.Pembayaran?.[0]?.MetodePembayaran?.Nama_Metode ?? 'Tunai')
+        ? null
+        : (p.Pembayaran?.[0]?.Bukti_Pembayaran ?? p.Pesanan?.Bukti_Pembayaran ?? null),
       keterangan: p.Keterangan,
       itemCount: p.DetailPenjualan.length,
       items: p.DetailPenjualan.map((d) => ({

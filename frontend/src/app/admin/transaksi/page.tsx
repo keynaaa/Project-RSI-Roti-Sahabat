@@ -5,7 +5,7 @@ import useSWR from 'swr';
 import { Printer, AlertOctagon, Search, Eye, XCircle, RotateCw } from 'lucide-react';
 import { fetcher, apiRequest } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
-import { formatRupiah, formatTanggal } from '@/lib/utils';
+import { formatRupiah, formatTanggal, isPembayaranTunai } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
@@ -221,7 +221,12 @@ export default function RiwayatTransaksiAdminPage() {
                       </td>
 
                       <td className="py-3 px-4 text-neutral font-semibold">
-                        {t.metodePembayaran || 'Tunai'}
+                        <span>{t.metodePembayaran || 'Tunai'}</span>
+                        {!isPembayaranTunai(t.metodePembayaran) && t.buktiPembayaran && (
+                          <span className="ml-1.5 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Ada Bukti
+                          </span>
+                        )}
                       </td>
 
                       <td className="py-3 px-4 font-black text-neutral text-sm">
@@ -312,6 +317,30 @@ export default function RiwayatTransaksiAdminPage() {
               totalPembayaran={detailModal.totalAkhir || detailModal.totalPenjualan}
               kembalian={0}
             />
+
+            {!isPembayaranTunai(detailModal.metodePembayaran) && detailModal.buktiPembayaran && (
+              <div className="print:hidden p-3 rounded-2xl bg-tertiary/40 border border-tertiary-dark space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-primary">Bukti Pembayaran Pelanggan</span>
+                  <a
+                    href={detailModal.buktiPembayaran}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-bold text-primary hover:underline"
+                  >
+                    Buka Ukuran Penuh
+                  </a>
+                </div>
+                <div className="rounded-xl border border-tertiary-dark bg-white p-2 flex items-center justify-center max-h-56 overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={detailModal.buktiPembayaran}
+                    alt={`Bukti pembayaran ${detailModal.nomorPenjualan}`}
+                    className="max-h-52 w-auto object-contain"
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="flex gap-3 pt-2">
               <Button

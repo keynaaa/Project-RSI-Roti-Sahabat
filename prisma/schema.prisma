@@ -235,6 +235,7 @@ model Pesanan {
   Nama_Penerima     String?         @db.VarChar(100)
   Alamat            String?         @db.VarChar(200)
   Kota_Pengiriman   String?         @db.VarChar(60)
+  Bukti_Pembayaran  String?         @db.VarChar(255)
 
   Pelanggan         Pelanggan       @relation(fields: [Id_Pelanggan], references: [Id_Pelanggan], onUpdate: NoAction, onDelete: NoAction)
   Pengguna          Pengguna?       @relation(fields: [Id_Pengguna], references: [Id_Pengguna], onUpdate: NoAction, onDelete: NoAction)

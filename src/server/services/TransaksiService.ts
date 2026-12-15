@@ -11,6 +11,7 @@ import { Diskon, DiskonNominal, DiskonPersen, TanpaDiskon } from '../domain/Disk
 import { Penjualan, DetailPenjualan } from '../domain/Penjualan';
 import { Pengguna } from '../domain/Pengguna';
 import { KirimKurir, AmbilDiToko } from '../domain/SerahTerima';
+import { isPembayaranTunai } from '@/lib/utils';
 
 export interface ItemTransaksiInput {
   idVarian: number;
@@ -31,6 +32,7 @@ export interface SimpanTransaksiInput {
   teleponPenerima?: string;
   alamatPenerima?: string;
   kotaPenerima?: string;
+  buktiPembayaran?: string | null;
 }
 
 export class TransaksiService {
@@ -132,6 +134,8 @@ export class TransaksiService {
     }
     const metode = MetodePembayaranFactory.dari(metodeKey);
     const hasilBayar = metode.proses(penjualanDomain.total, input.uangDiterima);
+    const transaksiTunai =
+      isPembayaranTunai(metodeDb?.Nama_Metode) || isPembayaranTunai(metodeDb?.Jenis_Metode);
 
     // 7. Atomic Multi-Step Database Transaction (PRD 11.4)
     try {
@@ -139,6 +143,7 @@ export class TransaksiService {
         async (tx) => {
           // A. Verifikasi status pesanan jika berasal dari pesanan (harus 'Baru')
           const reservedMap = new Map<number, number>();
+          let buktiPembayaranPesanan: string | null = null;
           if (input.idPesanan) {
             const pesanan = await tx.pesanan.findUnique({
               where: { Id_Pesanan: input.idPesanan },
@@ -158,6 +163,7 @@ export class TransaksiService {
             if (pesanan.Status_Pesanan !== 'Baru') {
               throw new KonflikError("ERR-ORD-03", `Pesanan sudah diproses dengan status: ${pesanan.Status_Pesanan}`);
             }
+            buktiPembayaranPesanan = pesanan.Bukti_Pembayaran ?? null;
             for (const d of pesanan.DetailPesanan) {
               reservedMap.set(d.Id_Varian, (reservedMap.get(d.Id_Varian) || 0) + d.Jumlah_Pesanan);
             }
@@ -274,6 +280,9 @@ export class TransaksiService {
             jumlahDibayar: hasilBayar.dibayar,
             jumlahKembalian: hasilBayar.kembalian,
             idMetodePembayaran: input.idMetodePembayaran,
+            buktiPembayaran: transaksiTunai
+              ? null
+              : (input.buktiPembayaran ?? buktiPembayaranPesanan ?? null),
             items: detailItemsSimpan,
           });
 
