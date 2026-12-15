@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { cekPeran } from '@/server/http/authMiddleware';
 import { tanganiGalat } from '@/server/http/tanganiGalat';
+import { simpanGambarUpload } from '@/server/storage';
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,28 +20,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Validasi tipe file gambar
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/jpg'];
-    if (!allowedTypes.includes(file.type)) {
-      return NextResponse.json(
-        { status: 'error', pesan: 'Format file tidak didukung. Harap unggah format JPG, PNG, atau WEBP.' },
-        { status: 400 }
-      );
-    }
-
-    // Maksimal 5MB
-    if (file.size > 5 * 1024 * 1024) {
-      return NextResponse.json(
-        { status: 'error', pesan: 'Ukuran file gambar maksimal 5 MB' },
-        { status: 400 }
-      );
-    }
-
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    // Buat nama file unik dan aman
     const ext = path.extname(file.name) || '.jpg';
+<<<<<<< HEAD
     const cleanBase = path.basename(file.name, ext).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 30);
     const prefix = isBuktiPembayaran ? 'bukti' : 'roti';
     const uniqueFilename = `${prefix}-${cleanBase || 'img'}-${Date.now()}${ext}`;
@@ -62,14 +42,23 @@ export async function POST(req: NextRequest) {
     }
 
     const fileUrl = `/uploads/${uniqueFilename}`;
+=======
+    const cleanBase = path.basename(file.name, ext).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20);
+    const hasil = await simpanGambarUpload({
+      file,
+      prefix: `roti-${cleanBase || 'img'}`,
+      folder: 'produk',
+    });
+>>>>>>> fe/migrasi-project-lama
 
     return NextResponse.json({
       status: 'success',
       pesan: isBuktiPembayaran ? 'Bukti pembayaran berhasil diunggah' : 'Foto produk berhasil diunggah',
       data: {
-        url: fileUrl,
-        filename: uniqueFilename,
-        size: file.size,
+        url: hasil.url,
+        filename: hasil.filename,
+        size: hasil.size,
+        storage: hasil.storage,
       },
     });
   } catch (error) {

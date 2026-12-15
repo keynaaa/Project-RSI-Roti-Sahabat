@@ -88,13 +88,13 @@ export class PersediaanRepository {
     idVarian: number,
     qty: number
   ) {
-    // Atomic SQL Server conditional update to prevent negative stock and race conditions (PRD 11.4 & AC-29)
+    // Atomic PostgreSQL conditional update to prevent negative stock and race conditions (PRD 11.4 & AC-29)
     const result = await tx.$executeRaw`
-      UPDATE dbo.PERSEDIAAN
-      SET Stok_Tersedia = Stok_Tersedia - ${qty},
-          Jumlah_Stok = Jumlah_Stok - ${qty},
-          Tanggal_Diubah = SYSDATETIME()
-      WHERE Id_Varian = ${idVarian} AND Stok_Tersedia >= ${qty}
+      UPDATE "PERSEDIAAN"
+      SET "Stok_Tersedia" = "Stok_Tersedia" - ${qty},
+          "Jumlah_Stok" = "Jumlah_Stok" - ${qty},
+          "Tanggal_Diubah" = NOW()
+      WHERE "Id_Varian" = ${idVarian} AND "Stok_Tersedia" >= ${qty}
     `;
 
     if (result === 0) {
@@ -115,11 +115,11 @@ export class PersediaanRepository {
     qty: number
   ) {
     const result = await tx.$executeRaw`
-      UPDATE dbo.PERSEDIAAN
-      SET Stok_Tersedia = Stok_Tersedia - ${qty},
-          Stok_Dipesan = ISNULL(Stok_Dipesan, 0) + ${qty},
-          Tanggal_Diubah = SYSDATETIME()
-      WHERE Id_Varian = ${idVarian} AND Stok_Tersedia >= ${qty}
+      UPDATE "PERSEDIAAN"
+      SET "Stok_Tersedia" = "Stok_Tersedia" - ${qty},
+          "Stok_Dipesan" = COALESCE("Stok_Dipesan", 0) + ${qty},
+          "Tanggal_Diubah" = NOW()
+      WHERE "Id_Varian" = ${idVarian} AND "Stok_Tersedia" >= ${qty}
     `;
 
     if (result === 0) {
@@ -139,11 +139,11 @@ export class PersediaanRepository {
     qty: number
   ) {
     await tx.$executeRaw`
-      UPDATE dbo.PERSEDIAAN
-      SET Stok_Tersedia = Stok_Tersedia + ${qty},
-          Stok_Dipesan = CASE WHEN ISNULL(Stok_Dipesan, 0) >= ${qty} THEN ISNULL(Stok_Dipesan, 0) - ${qty} ELSE 0 END,
-          Tanggal_Diubah = SYSDATETIME()
-      WHERE Id_Varian = ${idVarian}
+      UPDATE "PERSEDIAAN"
+      SET "Stok_Tersedia" = "Stok_Tersedia" + ${qty},
+          "Stok_Dipesan" = CASE WHEN COALESCE("Stok_Dipesan", 0) >= ${qty} THEN COALESCE("Stok_Dipesan", 0) - ${qty} ELSE 0 END,
+          "Tanggal_Diubah" = NOW()
+      WHERE "Id_Varian" = ${idVarian}
     `;
   }
 
@@ -153,11 +153,11 @@ export class PersediaanRepository {
     qty: number
   ) {
     await tx.$executeRaw`
-      UPDATE dbo.PERSEDIAAN
-      SET Jumlah_Stok = CASE WHEN ISNULL(Jumlah_Stok, 0) >= ${qty} THEN ISNULL(Jumlah_Stok, 0) - ${qty} ELSE 0 END,
-          Stok_Dipesan = CASE WHEN ISNULL(Stok_Dipesan, 0) >= ${qty} THEN ISNULL(Stok_Dipesan, 0) - ${qty} ELSE 0 END,
-          Tanggal_Diubah = SYSDATETIME()
-      WHERE Id_Varian = ${idVarian}
+      UPDATE "PERSEDIAAN"
+      SET "Jumlah_Stok" = CASE WHEN COALESCE("Jumlah_Stok", 0) >= ${qty} THEN COALESCE("Jumlah_Stok", 0) - ${qty} ELSE 0 END,
+          "Stok_Dipesan" = CASE WHEN COALESCE("Stok_Dipesan", 0) >= ${qty} THEN COALESCE("Stok_Dipesan", 0) - ${qty} ELSE 0 END,
+          "Tanggal_Diubah" = NOW()
+      WHERE "Id_Varian" = ${idVarian}
     `;
   }
 
@@ -167,11 +167,11 @@ export class PersediaanRepository {
     qty: number
   ) {
     await tx.$executeRaw`
-      UPDATE dbo.PERSEDIAAN
-      SET Stok_Tersedia = Stok_Tersedia + ${qty},
-          Jumlah_Stok = Jumlah_Stok + ${qty},
-          Tanggal_Diubah = SYSDATETIME()
-      WHERE Id_Varian = ${idVarian}
+      UPDATE "PERSEDIAAN"
+      SET "Stok_Tersedia" = "Stok_Tersedia" + ${qty},
+          "Jumlah_Stok" = "Jumlah_Stok" + ${qty},
+          "Tanggal_Diubah" = NOW()
+      WHERE "Id_Varian" = ${idVarian}
     `;
   }
 
@@ -181,11 +181,11 @@ export class PersediaanRepository {
     stokBaru: number
   ) {
     await tx.$executeRaw`
-      UPDATE dbo.PERSEDIAAN
-      SET Stok_Tersedia = ${stokBaru},
-          Jumlah_Stok = ${stokBaru} + ISNULL(Stok_Dipesan, 0),
-          Tanggal_Diubah = SYSDATETIME()
-      WHERE Id_Varian = ${idVarian}
+      UPDATE "PERSEDIAAN"
+      SET "Stok_Tersedia" = ${stokBaru},
+          "Jumlah_Stok" = ${stokBaru} + COALESCE("Stok_Dipesan", 0),
+          "Tanggal_Diubah" = NOW()
+      WHERE "Id_Varian" = ${idVarian}
     `;
   }
 
