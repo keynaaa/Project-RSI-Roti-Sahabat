@@ -101,7 +101,7 @@ export default function KatalogPage() {
           <span className="text-4xl block mb-3">⚠️</span>
           <h3 className="font-bold text-rose-800 text-lg">Gagal Memuat Produk</h3>
           <p className="text-xs text-rose-600 mt-1">
-            Pastikan server backend aktif di port 3000.
+            Gagal terhubung ke server. Silakan muat ulang halaman beberapa saat lagi.
           </p>
         </div>
       ) : produkList && produkList.length > 0 ? (

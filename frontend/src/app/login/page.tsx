@@ -214,9 +214,9 @@ export default function LoginPage() {
         setErrorPesan(res.pesan || 'Email/username atau kata sandi salah.');
       }
     } catch (err: any) {
-      if (err.message?.includes('Failed to fetch') || err.message?.includes('NetworkError') || err.status === 500) {
+      if (err.message?.includes('Failed to fetch') || err.message?.includes('NetworkError')) {
         setErrorPesan(
-          'Tidak dapat terhubung ke server backend (port 3000). Pastikan backend sudah dijalankan dengan "npm run dev" di folder utama.'
+          'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.'
         );
       } else {
         setErrorPesan(err.message || 'Email/username atau kata sandi salah.');
