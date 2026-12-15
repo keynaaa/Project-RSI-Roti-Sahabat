@@ -116,6 +116,9 @@ export class PenjualanRepository {
           select: { Id_Pengguna: true, Nama_Pengguna: true, Username: true },
         },
         Pelanggan: true,
+        Pesanan: {
+          select: { Id_Pesanan: true, Kode_Pesanan: true, Bukti_Pembayaran: true },
+        },
         Pembayaran: {
           include: { MetodePembayaran: true },
         },

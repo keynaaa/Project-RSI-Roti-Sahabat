@@ -122,3 +122,13 @@ IF NOT EXISTS (SELECT 1 FROM dbo.KURIR WHERE Nama_Kurir = 'SiCepat BEST (Dummy)'
     INSERT INTO dbo.KURIR (Nama_Kurir, Jenis_Kurir, No_Telp, Nama_Perusahaan, Status_Kurir)
     VALUES ('SiCepat BEST (Dummy)', 'Ekspedisi', '02150200050', 'SiCepat', 'Aktif');
 GO
+
+-- 11. Tambah kolom Bukti_Pembayaran pada PESANAN untuk bukti bayar pelanggan
+IF NOT EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'dbo.PESANAN') AND name = N'Bukti_Pembayaran'
+)
+BEGIN
+    ALTER TABLE dbo.PESANAN ADD Bukti_Pembayaran VARCHAR(255) NULL;
+END;
+GO

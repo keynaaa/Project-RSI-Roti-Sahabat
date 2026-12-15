@@ -11,6 +11,7 @@ import { Diskon, DiskonNominal, DiskonPersen, TanpaDiskon } from '../domain/Disk
 import { Penjualan, DetailPenjualan } from '../domain/Penjualan';
 import { Pengguna } from '../domain/Pengguna';
 import { KirimKurir, AmbilDiToko } from '../domain/SerahTerima';
+import { isPembayaranTunai } from '@/lib/utils';
 
 export interface ItemTransaksiInput {
   idVarian: number;
@@ -133,10 +134,12 @@ export class TransaksiService {
     }
     const metode = MetodePembayaranFactory.dari(metodeKey);
     const hasilBayar = metode.proses(penjualanDomain.total, input.uangDiterima);
+    const transaksiTunai =
+      isPembayaranTunai(metodeDb?.Nama_Metode) || isPembayaranTunai(metodeDb?.Jenis_Metode);
 
-    // Validasi bukti pembayaran khusus metode QRIS dan Transfer Bank
-    const buktiInput = input.buktiPembayaran?.trim() || null;
-    if (metode.perluBuktiPembayaran) {
+    // Validasi bukti pembayaran khusus metode non-tunai (QRIS / Transfer Bank)
+    const buktiInput = transaksiTunai ? null : (input.buktiPembayaran?.trim() || null);
+    if (!transaksiTunai && metode.perluBuktiPembayaran) {
       if (!buktiInput) {
         throw new ValidasiError(
           "ERR-PAY-02",
@@ -152,7 +155,6 @@ export class TransaksiService {
         );
       }
     }
-    const buktiPembayaranSimpan = metode.perluBuktiPembayaran ? buktiInput : null;
 
     // 7. Atomic Multi-Step Database Transaction (PRD 11.4)
     try {
@@ -160,6 +162,7 @@ export class TransaksiService {
         async (tx) => {
           // A. Verifikasi status pesanan jika berasal dari pesanan (harus 'Baru')
           const reservedMap = new Map<number, number>();
+          let buktiPembayaranPesanan: string | null = null;
           if (input.idPesanan) {
             const pesanan = await tx.pesanan.findUnique({
               where: { Id_Pesanan: input.idPesanan },
@@ -179,10 +182,15 @@ export class TransaksiService {
             if (pesanan.Status_Pesanan !== 'Baru') {
               throw new KonflikError("ERR-ORD-03", `Pesanan sudah diproses dengan status: ${pesanan.Status_Pesanan}`);
             }
+            buktiPembayaranPesanan = transaksiTunai ? null : (pesanan.Bukti_Pembayaran ?? null);
             for (const d of pesanan.DetailPesanan) {
               reservedMap.set(d.Id_Varian, (reservedMap.get(d.Id_Varian) || 0) + d.Jumlah_Pesanan);
             }
           }
+
+          const buktiPembayaranSimpan = transaksiTunai
+            ? null
+            : (buktiInput ?? buktiPembayaranPesanan ?? null);
 
           // B. Konfirmasi reservasi & kurangi stok atomik terurut
           for (const item of urutkanItem) {

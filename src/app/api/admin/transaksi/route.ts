@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { TransaksiService } from '@/server/services/TransaksiService';
 import { cekPeran } from '@/server/http/authMiddleware';
 import { tanganiGalat } from '@/server/http/tanganiGalat';
+import { isPembayaranTunai } from '@/lib/utils';
 
 const simpanTransaksiSchema = z.object({
   idPesanan: z.number().int().positive().nullable().optional(),
@@ -14,7 +15,7 @@ const simpanTransaksiSchema = z.object({
   ).min(1, 'Daftar item tidak boleh kosong'),
   idMetodePembayaran: z.number().int().positive(),
   uangDiterima: z.number().min(0).optional(),
-  buktiPembayaran: z.string().trim().max(255).optional().nullable(),
+  buktiPembayaran: z.string().trim().max(255).nullable().optional(),
   tipeDiskon: z.enum(['nominal', 'persen', 'tanpa']).optional(),
   nilaiDiskon: z.number().min(0).optional(),
   kirim: z.boolean().optional(),
@@ -133,7 +134,9 @@ export async function GET(req: NextRequest) {
       statusPenjualan: p.Status_Penjualan,
       metode: p.Pembayaran?.[0]?.MetodePembayaran?.Nama_Metode ?? 'Tunai',
       metodePembayaran: p.Pembayaran?.[0]?.MetodePembayaran?.Nama_Metode ?? 'Tunai',
-      buktiPembayaran: p.Pembayaran?.[0]?.Bukti_Pembayaran ?? null,
+      buktiPembayaran: isPembayaranTunai(p.Pembayaran?.[0]?.MetodePembayaran?.Nama_Metode ?? 'Tunai')
+        ? null
+        : (p.Pembayaran?.[0]?.Bukti_Pembayaran ?? p.Pesanan?.Bukti_Pembayaran ?? null),
       keterangan: p.Keterangan,
       itemCount: p.DetailPenjualan.length,
       items: p.DetailPenjualan.map((d) => ({

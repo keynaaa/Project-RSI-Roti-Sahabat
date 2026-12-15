@@ -9,7 +9,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { ArrowLeft, Eye, Save, UploadCloud, CheckCircle2, Loader2, Image as ImageIcon } from 'lucide-react';
-import { fetcher, apiRequest } from '@/lib/api';
+import { fetcher, apiRequest, uploadGambar } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
@@ -111,28 +111,11 @@ export default function TambahProdukPage() {
     setPesanUpload('');
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token_auth') : null;
-      const headers: Record<string, string> = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const res = await fetch('/api/admin/upload', {
-        method: 'POST',
-        headers,
-        body: formData,
-      });
-
-      const json = await res.json();
-      if (res.ok && json.status === 'success') {
-        setValue('foto', json.data.url, { shouldValidate: true });
-        setPesanUpload('Foto berhasil diunggah!');
-      } else {
-        setPesanUpload(json.pesan || 'Gagal mengunggah foto');
-      }
+      const uploaded = await uploadGambar('/api/admin/upload', file);
+      setValue('foto', uploaded.url, { shouldValidate: true });
+      setPesanUpload('Foto berhasil diunggah!');
     } catch (err: any) {
-      setPesanUpload(err.message || 'Gagal terhubung ke server upload');
+      setPesanUpload(err.message || 'Gagal mengunggah foto');
     } finally {
       setUploadingFoto(false);
     }

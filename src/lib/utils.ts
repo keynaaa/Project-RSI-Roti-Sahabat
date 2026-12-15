@@ -36,3 +36,7 @@ export function formatHanyaTanggal(dateString?: string | Date | null): string {
     dateStyle: 'medium',
   }).format(date);
 }
+
+export function isPembayaranTunai(namaMetode?: string | null): boolean {
+  return /tunai|cash/i.test((namaMetode || '').trim());
+}

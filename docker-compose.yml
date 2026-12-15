@@ -98,12 +98,13 @@ services:
       # Named volume menjaga izin tulis user nextjs (UID 1001) di VPS Linux tetap aman
       - uploads_data:/app/public/uploads
 
-cloudflared:
+  cloudflared:
     image: cloudflare/cloudflared:2026.12.0
     container_name: roti-sahabat-cloudflared
     restart: unless-stopped
-    # Token wajib ada di .env; compose menolak start daripada jalan tanpa tunnel.
-    command: ["tunnel", "--no-autoupdate", "run", "--token", "${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN di .env}"]
+    profiles: ["tunnel"]
+    # Jalankan dengan: docker compose --profile tunnel up -d (isi CLOUDFLARE_TUNNEL_TOKEN di .env)
+    command: ["tunnel", "--no-autoupdate", "run", "--token", "${CLOUDFLARE_TUNNEL_TOKEN:-}"]
     depends_on:
       app:
         condition: service_healthy

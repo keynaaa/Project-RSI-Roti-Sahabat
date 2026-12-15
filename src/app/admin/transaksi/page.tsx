@@ -2,10 +2,10 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import useSWR from 'swr';
-import { Printer, AlertOctagon, Search, Eye, XCircle, RotateCw, Image as ImageIcon, ExternalLink } from 'lucide-react';
+import { Printer, Search, Eye, XCircle, RotateCw, Image as ImageIcon, ExternalLink } from 'lucide-react';
 import { fetcher, apiRequest } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
-import { formatRupiah, formatTanggal } from '@/lib/utils';
+import { formatRupiah, formatTanggal, isPembayaranTunai } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { StickyErrorBanner } from '@/components/ui/StickyErrorBanner';
@@ -205,6 +205,9 @@ export default function RiwayatTransaksiAdminPage() {
               ) : filtered.length > 0 ? (
                 filtered.map((t: any) => {
                   const isBatal = t.statusPenjualan === 'Dibatalkan';
+                  const metodeLabel = t.metodePembayaran || t.metode || 'Tunai';
+                  const tampilkanBukti = !isPembayaranTunai(metodeLabel) && Boolean(t.buktiPembayaran);
+
                   return (
                     <tr key={t.idPenjualan} className="hover:bg-tertiary/20 transition-colors">
                       <td className="py-3 px-6">
@@ -222,8 +225,8 @@ export default function RiwayatTransaksiAdminPage() {
 
                       <td className="py-3 px-4 text-neutral font-semibold">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span>{t.metodePembayaran || 'Tunai'}</span>
-                          {t.buktiPembayaran && (
+                          <span>{metodeLabel}</span>
+                          {tampilkanBukti && (
                             <button
                               type="button"
                               onClick={() => setDetailModal(t)}
@@ -326,31 +329,36 @@ export default function RiwayatTransaksiAdminPage() {
               kembalian={0}
             />
 
-            {detailModal.buktiPembayaran && (
-              <div className="print:hidden p-3.5 rounded-2xl bg-tertiary/40 border border-tertiary-dark space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold text-primary">
-                  <span>
-                    Bukti Pembayaran ({detailModal.metodePembayaran || detailModal.metode || 'Non-Tunai'})
-                  </span>
-                  <a
-                    href={detailModal.buktiPembayaran}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 hover:underline"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span>Buka Gambar</span>
-                  </a>
+            {!isPembayaranTunai(
+              detailModal.metodePembayaran || detailModal.metode || 'Tunai'
+            ) &&
+              detailModal.buktiPembayaran && (
+                <div className="print:hidden p-3.5 rounded-2xl bg-tertiary/40 border border-tertiary-dark space-y-2">
+                  <div className="flex items-center justify-between text-xs font-bold text-primary">
+                    <span>
+                      Bukti Pembayaran (
+                      {detailModal.metodePembayaran || detailModal.metode || 'Non-Tunai'})
+                    </span>
+                    <a
+                      href={detailModal.buktiPembayaran}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 hover:underline"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Buka Gambar</span>
+                    </a>
+                  </div>
+                  <div className="h-48 rounded-xl overflow-hidden bg-white border border-tertiary-dark flex items-center justify-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={detailModal.buktiPembayaran}
+                      alt={`Bukti pembayaran ${detailModal.nomorPenjualan || 'transaksi'}`}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
                 </div>
-                <div className="h-48 rounded-xl overflow-hidden bg-white border border-tertiary-dark flex items-center justify-center">
-                  <img
-                    src={detailModal.buktiPembayaran}
-                    alt="Bukti pembayaran transaksi"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-              </div>
-            )}
+              )}
 
             <div className="flex gap-3 pt-2">
               <Button
@@ -419,7 +427,7 @@ export default function RiwayatTransaksiAdminPage() {
               disabled={loadingBatal}
               onClick={handleBatalkanTransaksi}
             >
-              {loadingBatal ? 'Memproses...' : 'Ya, Batalkan Transaksi'}
+              {loadingBatal ? 'Membatalkan...' : 'Ya, Batalkan Transaksi'}
             </Button>
           </div>
         </div>

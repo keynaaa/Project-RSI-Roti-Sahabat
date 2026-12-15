@@ -7,7 +7,7 @@ import useSWR from 'swr';
 import { ShoppingBag, Clock, Truck, Store, ArrowRight, PackageCheck } from 'lucide-react';
 import { fetcher } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
-import { formatRupiah, formatTanggal } from '@/lib/utils';
+import { formatRupiah, formatTanggal, isPembayaranTunai } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 
@@ -84,6 +84,7 @@ export default function RiwayatPesananSayaPage() {
           {pesananList.map((p) => {
             const isSelesai = p.status === 'Selesai' || p.status === 'Diproses';
             const isGagal = p.status === 'Kedaluwarsa' || p.status === 'Dibatalkan';
+            const isTunai = isPembayaranTunai(p.metodePembayaran);
             return (
               <div
                 key={p.idPesanan}
@@ -109,10 +110,17 @@ export default function RiwayatPesananSayaPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={isSelesai ? 'success' : isGagal ? 'danger' : 'warning'}>
                       {p.status || 'Baru'}
                     </Badge>
+                    {isTunai ? (
+                      <Badge variant="lavender">Tunai</Badge>
+                    ) : p.buktiPembayaran ? (
+                      <Badge variant="success">Bukti Bayar Ada</Badge>
+                    ) : (
+                      !isGagal && <Badge variant="warning">Belum Upload Bukti</Badge>
+                    )}
                     {p.statusPengiriman && (
                       <Badge variant="lavender">Pengiriman: {p.statusPengiriman}</Badge>
                     )}
@@ -150,7 +158,13 @@ export default function RiwayatPesananSayaPage() {
                     )}
                     <Link href={`/pesanan/${p.idPesanan}`}>
                       <Button variant="primary" size="sm" className="gap-1.5">
-                        <span>Detail & WhatsApp</span>
+                        <span>
+                          {isTunai
+                            ? 'Detail & WhatsApp'
+                            : p.buktiPembayaran
+                            ? 'Detail & Bukti Bayar'
+                            : 'Upload Bukti & Detail'}
+                        </span>
                         <ArrowRight className="w-4 h-4" />
                       </Button>
                     </Link>
