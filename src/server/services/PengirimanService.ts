@@ -119,12 +119,16 @@ export class PengirimanService {
     const kurir = pengiriman.Kurir?.Nama_Kurir || 'Kurir Internal';
     const status = pengiriman.Status_Pengiriman;
 
+    const appUrl =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
+
     const pesan =
       `Halo Kak ${pengiriman.Nama_Penerima || 'Pelanggan'},\n` +
       `Pesanan Anda sedang dalam status: *${status}* menggunakan ${kurir}.\n` +
       `Nomor Resi: *${resi}*\n` +
       `Anda dapat melacak status pesanan secara langsung melalui tautan:\n` +
-      `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/lacak?resi=${resi}\n\n` +
+      `${appUrl}/lacak?resi=${resi}\n\n` +
       `Terima kasih telah berbelanja di Roti Sahabat!`;
 
     const cleanPhone = noTelp.replace(/[^0-9]/g, '');
