@@ -10,6 +10,8 @@ export async function POST(req: NextRequest) {
 
     const formData = await req.formData();
     const file = (formData.get('file') || formData.get('gambar') || formData.get('foto')) as File | null;
+    const jenis = String(formData.get('jenis') || '').trim().toLowerCase();
+    const isBuktiPembayaran = jenis === 'bukti-pembayaran';
 
     if (!file) {
       return NextResponse.json(
@@ -41,7 +43,8 @@ export async function POST(req: NextRequest) {
     // Buat nama file unik dan aman
     const ext = path.extname(file.name) || '.jpg';
     const cleanBase = path.basename(file.name, ext).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 30);
-    const uniqueFilename = `roti-${cleanBase || 'img'}-${Date.now()}${ext}`;
+    const prefix = isBuktiPembayaran ? 'bukti' : 'roti';
+    const uniqueFilename = `${prefix}-${cleanBase || 'img'}-${Date.now()}${ext}`;
 
     // Direktori penyimpanan di backend: public/uploads
     const backendUploadDir = path.join(process.cwd(), 'public', 'uploads');
@@ -62,7 +65,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       status: 'success',
-      pesan: 'Foto produk berhasil diunggah',
+      pesan: isBuktiPembayaran ? 'Bukti pembayaran berhasil diunggah' : 'Foto produk berhasil diunggah',
       data: {
         url: fileUrl,
         filename: uniqueFilename,

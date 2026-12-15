@@ -14,6 +14,7 @@ const simpanTransaksiSchema = z.object({
   ).min(1, 'Daftar item tidak boleh kosong'),
   idMetodePembayaran: z.number().int().positive(),
   uangDiterima: z.number().min(0).optional(),
+  buktiPembayaran: z.string().trim().max(255).optional().nullable(),
   tipeDiskon: z.enum(['nominal', 'persen', 'tanpa']).optional(),
   nilaiDiskon: z.number().min(0).optional(),
   kirim: z.boolean().optional(),
@@ -53,6 +54,9 @@ export async function POST(req: NextRequest) {
     if (body.uangDiterima === undefined && body.metodePembayaran?.nominalBayar !== undefined) {
       body.uangDiterima = Number(body.metodePembayaran.nominalBayar);
     }
+    if (!body.buktiPembayaran && body.metodePembayaran?.buktiPembayaran) {
+      body.buktiPembayaran = String(body.metodePembayaran.buktiPembayaran);
+    }
 
     if (!body.tipeDiskon && body.diskon?.tipe) {
       const t = String(body.diskon.tipe).toLowerCase();
@@ -86,6 +90,7 @@ export async function POST(req: NextRequest) {
           totalPenjualan: Number(hasil.penjualan.Total_Penjualan),
           jumlahDibayar: Number(hasil.penjualan.Jumlah_Dibayar),
           kembalian: hasil.kembalian,
+          buktiPembayaran: hasil.buktiPembayaran ?? null,
           resi: hasil.pengiriman?.Nomor_Resi ?? null,
         },
       },
@@ -128,6 +133,7 @@ export async function GET(req: NextRequest) {
       statusPenjualan: p.Status_Penjualan,
       metode: p.Pembayaran?.[0]?.MetodePembayaran?.Nama_Metode ?? 'Tunai',
       metodePembayaran: p.Pembayaran?.[0]?.MetodePembayaran?.Nama_Metode ?? 'Tunai',
+      buktiPembayaran: p.Pembayaran?.[0]?.Bukti_Pembayaran ?? null,
       keterangan: p.Keterangan,
       itemCount: p.DetailPenjualan.length,
       items: p.DetailPenjualan.map((d) => ({

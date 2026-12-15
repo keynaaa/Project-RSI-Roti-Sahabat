@@ -17,6 +17,7 @@ export class PenjualanRepository {
       jumlahDibayar: number;
       jumlahKembalian: number;
       idMetodePembayaran: number;
+      buktiPembayaran?: string | null;
       items: { idVarian: number; jumlah: number; hargaSatuan: number; diskonItem?: number }[];
     }
   ) {
@@ -65,6 +66,7 @@ export class PenjualanRepository {
         Id_Metode: data.idMetodePembayaran,
         No_Pembayaran: noPembayaran,
         Jumlah_Pembayaran: data.totalPenjualan,
+        Bukti_Pembayaran: data.buktiPembayaran ?? null,
         Status_Pembayaran: 'Berhasil',
       },
     });

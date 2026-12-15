@@ -7,6 +7,7 @@ export interface HasilBayar {
 
 export abstract class MetodePembayaran {
   abstract readonly nama: string;
+  readonly perluBuktiPembayaran: boolean = false;
   abstract proses(total: number, diterima?: number): HasilBayar;
 }
 
@@ -26,6 +27,7 @@ export class PembayaranTunai extends MetodePembayaran {
 
 export class PembayaranTransfer extends MetodePembayaran {
   override readonly nama = "Transfer Bank";
+  override readonly perluBuktiPembayaran = true;
 
   override proses(total: number, _diterima?: number): HasilBayar {
     return {
@@ -37,6 +39,7 @@ export class PembayaranTransfer extends MetodePembayaran {
 
 export class PembayaranQris extends MetodePembayaran {
   override readonly nama = "QRIS";
+  override readonly perluBuktiPembayaran = true;
 
   override proses(total: number, _diterima?: number): HasilBayar {
     return {
